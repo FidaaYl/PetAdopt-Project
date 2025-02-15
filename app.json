@@ -4,7 +4,7 @@
     "slug": "pet-adopt-app",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/pet.jpg",
+    "icon": "./assets/images/icon.png",
     "scheme": "app",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
