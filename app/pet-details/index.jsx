@@ -31,7 +31,8 @@ import { db } from "../../config/FirebaseConfig";
 export default function PetDetails() {
   const pet = useLocalSearchParams();
   const navigation = useNavigation();
-  const { user } = useUser();
+  const { isSignedIn, user } = useUser()
+  
   const router = useRouter();
   useEffect(() => {
     navigation.setOptions({
@@ -40,6 +41,11 @@ export default function PetDetails() {
     });
   }, []);
   const InitiateChat = async () => {
+    if (!isSignedIn) {
+      router.push("/login");
+      return;
+    }
+
     const docId1 = user?.primaryEmailAddress?.emailAddress + "_" + pet?.email;
     const docId2 = pet?.email + "_" + user?.primaryEmailAddress?.emailAddress;
     const q = query(
@@ -47,10 +53,12 @@ export default function PetDetails() {
       where("id", "in", [docId1, docId2])
     );
     const querySnapshot = await getDocs(q);
+    
     querySnapshot.forEach((doc) => {
       console.log(doc.data());
       router.push({ pathname: "/chat", params: { id: doc.id } });
     });
+
     if (querySnapshot.docs?.length == 0) {
       await setDoc(doc(db, "Chat", docId1), {
         id:docId1,

@@ -44,7 +44,7 @@ export default function Tablayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: "profile",
+          title: "Profile",
           headerShown: false,
           tabBarIcon: ({ color }) => (
             <Ionicons name="people-circle" size={24} color={color} />

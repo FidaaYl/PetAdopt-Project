@@ -1,20 +1,25 @@
-import { View, Text, FlatList } from "react-native";
+import { View, Text, FlatList, Pressable } from "react-native";
 import React, { useEffect, useState } from "react";
 import Shared from "./../../Shared/Shared";
 import { useUser } from "@clerk/clerk-expo";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "./../../config/FirebaseConfig";
 import PetListItem from "./../../components/home/PetListItem";
+import Colors from "../../constants/Colors";
+import { useRouter } from "expo-router";
 
 export default function Favorite() {
-  const { user } = useUser();
+  const { isSignedIn, user } = useUser();
   const [favIds, setFavIds] = useState([]);
   const [favPetList, setFavPetList] = useState([]);
   const [loader, setLoader] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
-    user && GetFavPetIds();
-  }, [user]);
+    if (isSignedIn) {
+      GetFavPetIds();
+    }
+  }, [isSignedIn, user]);
 
   const GetFavPetIds = async () => {
     setLoader(true);
@@ -55,24 +60,38 @@ export default function Favorite() {
   };
 
   const handleRefresh = () => {
-    GetFavPetIds();
+    if (isSignedIn) {
+      GetFavPetIds();
+    }
   };
 
+  if (!isSignedIn) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
+        <Text style={{ fontFamily: "outfit-medium", fontSize: 24, marginBottom: 20, textAlign: "center" }}>
+          Please log in to view your favorite pets.
+        </Text>
+        <Pressable
+          onPress={() => router.push("/login")}
+          style={{
+            backgroundColor: Colors.PRIMARY,
+            padding: 15,
+            borderRadius: 10,
+            width: "100%",
+            alignItems: "center",
+          }}
+        >
+          <Text style={{ fontFamily: "outfit-medium", fontSize: 18, color: Colors.WHITE }}>
+            Log In
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
-    <View
-      style={{
-        padding: 20,
-        marginTop: 20,
-      }}
-    >
-      <Text
-        style={{
-          fontFamily: "outfit-medium",
-          fontSize: 30,
-        }}
-      >
-        Favorite
-      </Text>
+    <View style={{ padding: 20 }}>
+      <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>Favorite</Text>
       <FlatList
         data={favPetList}
         numColumns={2}

@@ -6,10 +6,12 @@ import { Link } from "expo-router";
 export default function UserItem({ userInfo }) {
   
   return (
-    <Link href={"/chat?id=" + userInfo.docId}>
+    <Link href={"/chat?id=" + userInfo.docId}
+    style={{ marginBottom: 20 , display: "flex",
+      flexDirection: "row",gap: 30}}>
       <View
         style={{
-          marginVertical: 7,
+          marginBottom: 10,
           display: "flex",
           flexDirection: "row",
           gap: 10,
@@ -33,13 +35,7 @@ export default function UserItem({ userInfo }) {
           {userInfo?.name}
         </Text>
       </View>
-      <View
-        style={{
-          borderWidth: 0.9,
-          marginVertical: 7,
-          borderColor: Colors.GRAY,
-        }}
-      ></View>
+      
     </Link>
   );
 }

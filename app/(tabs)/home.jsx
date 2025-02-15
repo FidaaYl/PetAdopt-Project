@@ -17,18 +17,7 @@ export default function Home() {
       <Header></Header>
       <Slider></Slider>
       <PetListbyCategory></PetListbyCategory>
-      <Link href={"/add-new-pet"} style={styles.addNewPetContainer}>
-        <MaterialIcons name="pets" size={24} color={Colors.PRIMARY} />
-        <Text
-          style={{
-            fontFamily: "outfit-medium",
-            fontSize: 18,
-            color: Colors.PRIMARY,
-          }}
-        >
-          Add New Pat
-        </Text>
-      </Link>
+      
     </View>
   );
 }

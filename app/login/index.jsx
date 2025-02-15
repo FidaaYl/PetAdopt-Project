@@ -1,91 +1,94 @@
-import { View, Text, Image, Pressable } from 'react-native'
-import Colors from './../../constants/Colors'
-import * as WebBrowser from 'expo-web-browser'
-import { useOAuth, useSSO } from '@clerk/clerk-expo'
-import React, { useCallback, useEffect } from 'react'
-import * as Linking from 'expo-linking'
-export const useWarmUpBrowser = () => {
-    useEffect(() => {
-      // Preloads the browser for Android devices to reduce authentication load time
-      // See: https://docs.expo.dev/guides/authentication/#improving-user-experience
-      void WebBrowser.warmUpAsync()
-      return () => {
-        // Cleanup: closes browser when component unmounts
-        void WebBrowser.coolDownAsync()
-      }
-    }, [])
-  }
-  
-  // Handle any pending authentication sessions
-  WebBrowser.maybeCompleteAuthSession()
+import { View, Text, Image, Pressable, StyleSheet } from 'react-native';
+import Colors from './../../constants/Colors';
+import * as WebBrowser from 'expo-web-browser';
+import { useOAuth } from '@clerk/clerk-expo';
+import React, { useCallback } from 'react';
+import * as Linking from 'expo-linking';
+
+// Handle any pending authentication sessions
+WebBrowser.maybeCompleteAuthSession();
+
 export default function LoginScreen() {
-    useWarmUpBrowser();
-    const { startOAuthFlow } = useOAuth({ strategy: 'oauth_google' })
-        const onPress = useCallback(async () => {
-        try {
-          // Start the authentication process by calling `startSSOFlow()`
-          const { createdSessionId, signIn, signUp, setActive } = await startOAuthFlow({
-            redirectUrl: Linking.createURL('/(tabs)/home', { scheme: 'myapp' }),
-          })
-          // If sign in was successful, set the active session
-          if (createdSessionId) {
-            setActive({ session: createdSessionId })
-         
-          } else {
-            // If there is no `createdSessionId`,
-            // there are missing requirements, such as MFA
-            // Use the `signIn` or `signUp` returned from `startSSOFlow`
-            // to handle next steps
-          }
-        } catch (err) {
-          // See https://clerk.com/docs/custom-flows/error-handling
-          // for more info on error handling
-          console.error(JSON.stringify(err, null, 2))
-        }
-      }, [])
-    
+  const { startOAuthFlow } = useOAuth({ strategy: 'oauth_google' });
+
+  const onPress = useCallback(async () => {
+    try {
+      // Start the authentication process by calling `startOAuthFlow()`
+      const { createdSessionId, setActive } = await startOAuthFlow({
+        redirectUrl: Linking.createURL('/(tabs)/home', { scheme: 'myapp' }),
+      });
+      // If sign in was successful, set the active session
+      if (createdSessionId) {
+        setActive({ session: createdSessionId });
+      } else {
+        // Handle missing requirements, such as MFA
+      }
+    } catch (err) {
+      console.error(JSON.stringify(err, null, 2));
+    }
+  }, [startOAuthFlow]);
 
   return (
-    <View style={{
-        backgroundColor:Colors.WHITE,
-        height: '100%'
-    }}>
-        <Image source={require('./../../assets/images/pett-removebg-preview.png')}
-        style={{width: '100%', height: '500'}} /> 
-    <View style={{
-       padding: 20,
-       display: 'flex',
-       alignItems : 'center'
-    }}>
-        <Text style={{
-            fontFamily: 'outfit-bold',
-            fontSize: 30,
-            textAlign: 'center'        }}> Meet your new pet !</Text>
-            <Text style={{fontFamily: 'outfit',
-            fontSize: 18,
-            textAlign: 'center',
-            color: Colors.GRAY }} >
-            Let's start a new journey together with your new pet !</Text>
-            <Pressable 
-            onPress={onPress}
-            style={{
-                padding: 14,
-                marginTop: 100,
-                backgroundColor: Colors.PRIMARY,
-                width: '100%',
-                borderRadius: 14
-            }} >
-                
-                <Text style={{ fontFamily: 'outfit-medium',
-                    fontSize: 20,
-                    textAlign: 'center',
-                    color: 'white'
-                }}>
-                    Get Started 
-                </Text>
-            </Pressable>
-            
+    <View style={styles.container}>
+      <Image
+        source={require('./../../assets/images/pett-removebg-preview.png')}
+        style={styles.image}
+      />
+      <View style={styles.content}>
+        <Text style={styles.title}>Meet your new pet!</Text>
+        <Text style={styles.subtitle}>
+          Let's start a new journey together with your new pet!
+        </Text>
+      </View>
+      <Pressable onPress={onPress} style={styles.button}>
+        <Text style={styles.buttonText}>Get Started</Text>
+      </Pressable>
     </View>
-    </View>
-  )
+  );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.WHITE,
+  },
+  image: {
+    width: '100%',
+    height: 400, // Adjust height as needed
+    resizeMode: 'contain',
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
+    fontFamily: 'outfit-bold',
+    fontSize: 30,
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  subtitle: {
+    fontFamily: 'outfit',
+    fontSize: 18,
+    textAlign: 'center',
+    color: Colors.GRAY,
+  },
+  button: {
+    padding: 14,
+    backgroundColor: Colors.PRIMARY,
+    width: '100%',
+    borderRadius: 14,
+    position: 'absolute', // Position the button absolutely
+    bottom: 20, // Place it at the bottom with some margin
+    alignSelf: 'center', // Center horizontally
+    marginHorizontal: 20, // Add horizontal margin for better spacing
+  },
+  buttonText: {
+    fontFamily: 'outfit-medium',
+    fontSize: 20,
+    textAlign: 'center',
+    color: 'white',
+  },
+});

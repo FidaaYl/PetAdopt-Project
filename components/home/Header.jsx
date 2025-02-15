@@ -1,6 +1,7 @@
 import { View, Text, Image } from "react-native";
 import React from "react";
 import { useUser } from "@clerk/clerk-expo";
+import { Link } from "expo-router";
 
 export default function Header() {
   const { user } = useUser();
@@ -26,6 +27,7 @@ export default function Header() {
           {user?.fullName}
         </Text>
       </View>
+      <Link href={"/(tabs)/profile"}>
       <Image
         source={{ uri: user?.imageUrl }}
         style={{
@@ -34,6 +36,7 @@ export default function Header() {
           borderRadius: 99,
         }}
       ></Image>
+      </Link>
     </View>
   );
 }
