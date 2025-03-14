@@ -22,6 +22,16 @@ export default function Tablayout() {
         }}
       />
       <Tabs.Screen
+        name="discover"
+        options={{
+          title: "Discover",
+          headerShown: false,
+          tabBarIcon: ({ color }) => (
+            <Ionicons name="paw" size={24} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="favorite"
         options={{
           title: "Favorite",
