@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 export default function Index() {
-  const { isLoaded, user } = useUser(); // Use isLoaded to check if Clerk is ready
+  const { isLoaded, user } = useUser(); 
   const [isNavigationReady, setIsNavigationReady] = useState(false);
   const rootNavigationState = useRootNavigationState();
 
