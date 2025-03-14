@@ -90,17 +90,19 @@ export default function Favorite() {
   }
 
   return (
-    <View style={{ padding: 20 }}>
-      <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>Favorite</Text>
+    <View style={{ flex: 1, padding: 10 }}>
+      <Text style={{ fontFamily: "outfit-medium", fontSize: 30, marginBottom: 10 }}>
+        Favorite
+      </Text>
       <FlatList
         data={favPetList}
         numColumns={2}
         onRefresh={handleRefresh}
         refreshing={loader}
+        contentContainerStyle={{ paddingHorizontal: 5 }} // Add horizontal padding
+        columnWrapperStyle={{ justifyContent: "space-between" }} // Adjust spacing between columns
         renderItem={({ item }) => (
-          <View>
-            <PetListItem pet={item} />
-          </View>
+          <PetListItem pet={item} />
         )}
         keyExtractor={(item) => item.id}
       />

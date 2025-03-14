@@ -76,8 +76,9 @@ export default function Profile() {
     );
   }
 
-  return (
-    <View style={{ padding: 20 }}>
+  // Render the profile header
+  const renderProfileHeader = () => (
+    <View>
       <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>Profile</Text>
       <View style={{ display: "flex", alignItems: "center", marginVertical: 25 }}>
         <Image
@@ -91,39 +92,45 @@ export default function Profile() {
           {user?.primaryEmailAddress?.emailAddress}
         </Text>
       </View>
-      <FlatList
-        data={Menu}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            onPress={() => onPressMenu(item)}
-            key={item.id}
+    </View>
+  );
+
+  return (
+    <FlatList
+      data={Menu}
+      ListHeaderComponent={renderProfileHeader} // Render the profile header above the list
+      contentContainerStyle={{ padding: 20 }} // Add padding to the content
+      renderItem={({ item }) => (
+        <TouchableOpacity
+          onPress={() => onPressMenu(item)}
+          key={item.id}
+          style={{
+            marginVertical: 10,
+            display: "flex",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            backgroundColor: Colors.WHITE,
+            padding: 10,
+            borderRadius: 10,
+          }}
+        >
+          <Ionicons
+            name={item?.icon}
+            size={30}
+            color={Colors.PRIMARY}
             style={{
-              marginVertical: 10,
-              display: "flex",
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 10,
-              backgroundColor: Colors.WHITE,
               padding: 10,
+              backgroundColor: Colors.LIGHT_PRIMARY,
               borderRadius: 10,
             }}
-          >
-            <Ionicons
-              name={item?.icon}
-              size={30}
-              color={Colors.PRIMARY}
-              style={{
-                padding: 10,
-                backgroundColor: Colors.LIGHT_PRIMARY,
-                borderRadius: 10,
-              }}
-            />
-            <Text style={{ fontFamily: "outfit-medium", fontSize: 20 }}>
-              {item?.name}
-            </Text>
-          </TouchableOpacity>
-        )}
-      />
-    </View>
+          />
+          <Text style={{ fontFamily: "outfit-medium", fontSize: 20 }}>
+            {item?.name}
+          </Text>
+        </TouchableOpacity>
+      )}
+      keyExtractor={(item) => item.id.toString()} // Ensure key is a string
+    />
   );
 }

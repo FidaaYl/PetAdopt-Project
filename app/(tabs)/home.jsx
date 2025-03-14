@@ -1,5 +1,5 @@
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
-import React from "react";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, RefreshControl, FlatList } from "react-native";
+import React, { useState } from "react";
 import Header from "../../components/home/Header";
 import Slider from "../../components/home/Slider";
 import PetListbyCategory from "../../components/home/PetListbyCategory";
@@ -8,19 +8,21 @@ import Colors from "../../constants/Colors";
 import { Link } from "expo-router";
 
 export default function Home() {
+  const sections = [
+    { id: "header", component: <Header /> },
+    { id: "slider", component: <Slider /> },
+    { id: "petList", component: <PetListbyCategory /> },
+  ];
   return (
-    <View
-      style={{
-        padding: 20,
-      }}
-    >
-      <Header></Header>
-      <Slider></Slider>
-      <PetListbyCategory></PetListbyCategory>
-      
-    </View>
+    <FlatList
+      data={sections}
+      keyExtractor={(item) => item.id}
+      renderItem={({ item }) => item.component}
+      contentContainerStyle={{ padding: 20 }} // Add padding to the content
+    />
   );
 }
+
 const styles = StyleSheet.create({
   addNewPetContainer: {
     display: "flex",
