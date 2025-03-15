@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     resizeMode: 'contain',
   },
   content: {
-    flex: 1,
+    
     padding: 20,
     alignItems: 'center',
     justifyContent: 'center',
@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   button: {
     padding: 14,
     backgroundColor: Colors.PRIMARY,
-    width: '100%',
+    width: '90%',
     borderRadius: 14,
     position: 'absolute', // Position the button absolutely
     bottom: 20, // Place it at the bottom with some margin

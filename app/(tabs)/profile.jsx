@@ -54,7 +54,7 @@ export default function Profile() {
 
   if (!isSignedIn) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 10 }}>
         <Text style={{ fontFamily: "outfit-medium", fontSize: 24, marginBottom: 20, textAlign: "center" }}>
           Please log in to access your profile.
         </Text>
@@ -99,7 +99,7 @@ export default function Profile() {
     <FlatList
       data={Menu}
       ListHeaderComponent={renderProfileHeader} // Render the profile header above the list
-      contentContainerStyle={{ padding: 20 }} // Add padding to the content
+      contentContainerStyle={{ padding: 10 }} // Add padding to the content
       renderItem={({ item }) => (
         <TouchableOpacity
           onPress={() => onPressMenu(item)}

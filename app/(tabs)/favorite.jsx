@@ -1,12 +1,12 @@
-import { View, Text, FlatList, Pressable } from "react-native";
-import React, { useEffect, useState } from "react";
+import { View, Text, FlatList, Pressable, RefreshControl } from "react-native";
+import React, { useEffect, useState, useCallback } from "react";
 import Shared from "./../../Shared/Shared";
 import { useUser } from "@clerk/clerk-expo";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "./../../config/FirebaseConfig";
 import PetListItem from "./../../components/home/PetListItem";
 import Colors from "../../constants/Colors";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 
 export default function Favorite() {
   const { isSignedIn, user } = useUser();
@@ -15,11 +15,14 @@ export default function Favorite() {
   const [loader, setLoader] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    if (isSignedIn) {
-      GetFavPetIds();
-    }
-  }, [isSignedIn, user]);
+  // Fetch favorite pet IDs and list when the screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      if (isSignedIn) {
+        GetFavPetIds();
+      }
+    }, [isSignedIn, user])
+  );
 
   const GetFavPetIds = async () => {
     setLoader(true);
@@ -30,6 +33,8 @@ export default function Favorite() {
 
       if (result?.favorites && result.favorites.length > 0) {
         GetFavPetList(result.favorites);
+      } else {
+        setFavPetList([]); // Clear the list if there are no favorites
       }
     } catch (error) {
       console.error("Error getting favorites:", error);
@@ -39,7 +44,7 @@ export default function Favorite() {
 
   const GetFavPetList = async (favId_) => {
     if (!favId_ || favId_.length === 0) {
-      setFavPetList([]);
+      setFavPetList([]); // Clear the list if there are no favorites
       return;
     }
 
@@ -63,6 +68,11 @@ export default function Favorite() {
     if (isSignedIn) {
       GetFavPetIds();
     }
+  };
+
+  // Callback function to refresh the favorites list
+  const onUpdateFavorites = () => {
+    GetFavPetIds(); // Refresh the favorites list
   };
 
   if (!isSignedIn) {
@@ -97,12 +107,20 @@ export default function Favorite() {
       <FlatList
         data={favPetList}
         numColumns={2}
-        onRefresh={handleRefresh}
-        refreshing={loader}
+        refreshControl={
+          <RefreshControl refreshing={loader} onRefresh={handleRefresh} />
+        }
         contentContainerStyle={{ paddingHorizontal: 5 }} // Add horizontal padding
         columnWrapperStyle={{ justifyContent: "space-between" }} // Adjust spacing between columns
+        ListEmptyComponent={
+          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", marginTop: 20 }}>
+            <Text style={{ fontFamily: "outfit", fontSize: 16, color: Colors.GRAY }}>
+              No favorite pets found.
+            </Text>
+          </View>
+        }
         renderItem={({ item }) => (
-          <PetListItem pet={item} />
+          <PetListItem pet={item} onUpdateFavorites={onUpdateFavorites} />
         )}
         keyExtractor={(item) => item.id}
       />

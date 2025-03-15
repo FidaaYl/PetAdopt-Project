@@ -6,7 +6,7 @@ import MarkFav from "../MarkFav";
 
 const { width } = Dimensions.get("window");
 
-export default function PetListItem({ pet }) {
+export default function PetListItem({ pet, onUpdateFavorites }) {
   const router = useRouter();
   return (
     <TouchableOpacity
@@ -33,7 +33,7 @@ export default function PetListItem({ pet }) {
           top: 10,
         }}
       >
-        <MarkFav pet={pet} color={"white"}></MarkFav>
+        <MarkFav pet={pet} color={"white"} onUpdateFavorites={onUpdateFavorites} />
       </View>
       <Image
         source={{ uri: pet?.imageUrl }}

@@ -1,11 +1,11 @@
-import { View, Text, FlatList, Pressable } from "react-native";
-import React, { useEffect, useState } from "react";
+import { View, Text, FlatList, Pressable, RefreshControl } from "react-native";
+import React, { useEffect, useState, useCallback } from "react";
 import { collection, getDocs, query, where } from "firebase/firestore";
 import { useUser } from "@clerk/clerk-expo";
 import { db } from "../../config/FirebaseConfig";
 import UserItem from "../../components/Inbox/UserItem";
 import Colors from "../../constants/Colors";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router"; // Import useFocusEffect
 
 export default function Inbox() {
   const { isSignedIn, user } = useUser();
@@ -13,11 +13,14 @@ export default function Inbox() {
   const [loader, setLoader] = useState(false);
   const router = useRouter();
 
-  useEffect(() => {
-    if (isSignedIn) {
-      GetUserList();
-    }
-  }, [isSignedIn, user]);
+  // Fetch user list when the screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      if (isSignedIn) {
+        GetUserList();
+      }
+    }, [isSignedIn, user])
+  );
 
   const GetUserList = async () => {
     setLoader(true);
@@ -78,16 +81,25 @@ export default function Inbox() {
   }
 
   return (
-    <View style={{ padding: 20 }}>
+    <View style={{ flex: 1, padding: 10 }}>
       <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>Inbox</Text>
       <FlatList
         data={MapOtherUserList()}
-        refreshing={loader}
-        onRefresh={GetUserList}
-        style={{ display: "flex", flexDirection: "row", gap: 10, marginTop: 20 }}
+        refreshControl={
+          <RefreshControl refreshing={loader} onRefresh={GetUserList} />
+        }
+        ListEmptyComponent={
+          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", marginTop: 20 }}>
+            <Text style={{ fontFamily: "outfit", fontSize: 16, color: Colors.GRAY }}>
+              No messages found.
+            </Text>
+          </View>
+        }
+        contentContainerStyle={{ flexGrow: 1 }} // Ensure the list is always scrollable
         renderItem={({ item, index }) => (
           <UserItem userInfo={item} key={index} />
         )}
+        keyExtractor={(item) => item.docId}
       />
     </View>
   );
