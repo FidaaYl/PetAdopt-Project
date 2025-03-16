@@ -20,6 +20,9 @@ export default function Favorite() {
     useCallback(() => {
       if (isSignedIn) {
         GetFavPetIds();
+      } else {
+        setFavIds([]);
+        setFavPetList([]);
       }
     }, [isSignedIn, user])
   );
@@ -28,13 +31,14 @@ export default function Favorite() {
     setLoader(true);
     try {
       const result = await Shared.GetFavList(user);
-      setFavIds(result?.favorites || []);
-      setLoader(false);
-
-      if (result?.favorites && result.favorites.length > 0) {
-        GetFavPetList(result.favorites);
+      const favorites = result?.favorites || [];
+      setFavIds(favorites);
+      
+      if (favorites.length > 0) {
+        GetFavPetList(favorites);
       } else {
-        setFavPetList([]); // Clear the list if there are no favorites
+        setFavPetList([]);
+        setLoader(false);
       }
     } catch (error) {
       console.error("Error getting favorites:", error);
@@ -44,18 +48,31 @@ export default function Favorite() {
 
   const GetFavPetList = async (favId_) => {
     if (!favId_ || favId_.length === 0) {
-      setFavPetList([]); // Clear the list if there are no favorites
+      setFavPetList([]);
+      setLoader(false);
       return;
     }
 
-    setLoader(true);
     try {
-      const q = query(collection(db, "Pets"), where("id", "in", favId_));
-      const querySnapshot = await getDocs(q);
+      // Handle case where there are many favorites by chunking the array
+      // Firestore "in" queries are limited to 10 items
       const pets = [];
-      querySnapshot.forEach((doc) => {
-        pets.push(doc.data());
-      });
+      
+      // Process in chunks of 10
+      for (let i = 0; i < favId_.length; i += 10) {
+        const chunk = favId_.slice(i, i + 10);
+        const q = query(collection(db, "Pets"), where("id", "in", chunk));
+        const querySnapshot = await getDocs(q);
+        
+        querySnapshot.forEach((doc) => {
+          const petData = doc.data();
+          // Verify the pet has an id before adding it to the list
+          if (petData && petData.id) {
+            pets.push(petData);
+          }
+        });
+      }
+      
       setFavPetList(pets);
     } catch (error) {
       console.error("Error getting pet list:", error);
@@ -72,7 +89,7 @@ export default function Favorite() {
 
   // Callback function to refresh the favorites list
   const onUpdateFavorites = () => {
-    GetFavPetIds(); // Refresh the favorites list
+    GetFavPetIds();
   };
 
   if (!isSignedIn) {
@@ -110,12 +127,12 @@ export default function Favorite() {
         refreshControl={
           <RefreshControl refreshing={loader} onRefresh={handleRefresh} />
         }
-        contentContainerStyle={{ paddingHorizontal: 5 }} // Add horizontal padding
+        contentContainerStyle={{ paddingHorizontal: 5, flexGrow: 1 }} // Add padding and ensure content takes up space
         columnWrapperStyle={{ justifyContent: "space-between" }} // Adjust spacing between columns
         ListEmptyComponent={
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", marginTop: 20 }}>
             <Text style={{ fontFamily: "outfit", fontSize: 16, color: Colors.GRAY }}>
-              No favorite pets found.
+              {loader ? "Loading..." : "No favorite pets found."}
             </Text>
           </View>
         }

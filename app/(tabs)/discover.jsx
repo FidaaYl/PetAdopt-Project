@@ -96,13 +96,13 @@ const styles = StyleSheet.create({
     fontFamily: "outfit",
     fontSize: 16,
     color: Colors.GRAY,
-    marginBottom: 2.7,
+    marginBottom: 3,
   },
   mixedCategoryText: {
     fontFamily: "outfit-medium",
     fontSize: 17,
     color: Colors.PRIMARY,
-    marginBottom: 25, 
+    marginBottom: 17, 
   },
   swiperContainer: {
     flex: 1,

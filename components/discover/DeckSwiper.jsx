@@ -10,7 +10,7 @@ const SCREEN_WIDTH = Dimensions.get("window").width;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
 
 export default function DeckSwiper({ petList, onRefresh, refreshData }) {
-  const { user } = useUser();
+  const { isSignedIn, user } = useUser();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [swipedPets, setSwipedPets] = useState([]);
   const [favPets, setFavPets] = useState([]);
@@ -38,15 +38,22 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
   });
 
   useEffect(() => {
-    if (user) {
+    // Reset position when petList changes
+    resetPosition();
+    
+    // Only get favorites if user is signed in
+    if (isSignedIn && user) {
       getFavorites();
     }
-    resetPosition();
-  }, [user, petList]);
+  }, [isSignedIn, user, petList]);
 
   const getFavorites = async () => {
-    const result = await Shared.GetFavList(user);
-    setFavPets(result?.favorites ? result?.favorites : []);
+    try {
+      const result = await Shared.GetFavList(user);
+      setFavPets(result?.favorites || []);
+    } catch (error) {
+      console.error("Error fetching favorites:", error);
+    }
   };
 
   const panResponder = useRef(
@@ -75,23 +82,44 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
     }).start();
   };
 
-  const swipeRight = () => {
+  const swipeRight = async () => {
+    if (!isSignedIn || !user) {
+      console.log("User not signed in, cannot add to favorites");
+      handleSwipeComplete("right");
+      return;
+    }
+
+    // Make sure we're not out of bounds
+    if (currentIndex >= petList.length) {
+      console.log("No more pets to swipe");
+      return;
+    }
+
     const currentPet = petList[currentIndex];
     if (currentPet) {
-     
+      // Store the pet to be added to favorites after the swipe animation
+      const petToAdd = { ...currentPet };
+      
+      // Mark as seen
       const newSeenPets = new Set(seenPets);
       newSeenPets.add(currentPet.id);
       setSeenPets(newSeenPets);
       
-      addToFavorites(currentPet);
-      handleSwipeComplete("right");
+      // Complete the swipe animation and add to favorites after animation
+      handleSwipeComplete("right", petToAdd);
     }
   };
 
   const swipeLeft = () => {
+    // Make sure we're not out of bounds
+    if (currentIndex >= petList.length) {
+      console.log("No more pets to swipe");
+      return;
+    }
+
     const currentPet = petList[currentIndex];
     if (currentPet) {
-      
+      // Mark as seen
       const newSeenPets = new Set(seenPets);
       newSeenPets.add(currentPet.id);
       setSeenPets(newSeenPets);
@@ -101,47 +129,55 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
   };
 
   const addToFavorites = async (pet) => {
-    if (!favPets.includes(pet.id)) {
-      const updatedFavs = [...favPets, pet.id];
-      await Shared.UpdateFav(user, updatedFavs);
-      setFavPets(updatedFavs);
+    if (!pet || !pet.id) {
+      console.log("Invalid pet data, cannot add to favorites");
+      return;
+    }
+    
+    try {
+      // Always fetch the latest favorites from Firestore to ensure we have the most current data
+      const result = await Shared.GetFavList(user);
+      const currentFavs = result?.favorites || [];
+      
+      // Check if already in favorites to prevent duplicates
+      if (!currentFavs.includes(pet.id)) {
+        const updatedFavs = [...currentFavs, pet.id];
+        await Shared.UpdateFav(user, updatedFavs);
+        setFavPets(updatedFavs);
+        console.log(`Added pet ${pet.id} to favorites`);
+      } else {
+        console.log(`Pet ${pet.id} already in favorites`);
+      }
+    } catch (error) {
+      console.error("Error adding to favorites:", error);
     }
   };
 
-  const handleSwipeComplete = (direction) => {
+  const handleSwipeComplete = (direction, petToAdd = null) => {
     const x = direction === "right" ? SCREEN_WIDTH + 100 : -SCREEN_WIDTH - 100;
     Animated.timing(position, {
       toValue: { x, y: 0 },
       duration: 300,
       useNativeDriver: false,
-    }).start(() => {
+    }).start(async () => {
+      // If this is a right swipe and we have a pet to add to favorites
+      if (direction === "right" && petToAdd && isSignedIn && user) {
+        await addToFavorites(petToAdd);
+      }
+      
       const swipedPet = petList[currentIndex];
       setSwipedPets([...swipedPets, { 
         pet: swipedPet, 
         direction 
       }]);
       
+      // Move to next unseen pet
+      const nextIndex = currentIndex + 1;
+      setCurrentIndex(nextIndex);
       
-      findNextUnseenPet();
-      
+      // Reset position for the next card
       position.setValue({ x: 0, y: 0 });
     });
-  };
-  
-  
-  const findNextUnseenPet = () => {
-    let nextIndex = currentIndex + 1;
-    
-    
-    while (nextIndex < petList.length) {
-      const nextPet = petList[nextIndex];
-      if (!seenPets.has(nextPet.id)) {
-        break;
-      }
-      nextIndex++;
-    }
-    
-    setCurrentIndex(nextIndex);
   };
 
   const handleUndo = async () => {
@@ -149,36 +185,48 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
     
     const lastSwipe = swipedPets[swipedPets.length - 1];
     
-   
+    // Remove from seen pets
     const newSeenPets = new Set(seenPets);
-    newSeenPets.delete(lastSwipe.pet.id);
-    setSeenPets(newSeenPets);
-    
-    
-    if (lastSwipe.direction === "right") {
-      const updatedFavs = favPets.filter(id => id !== lastSwipe.pet.id);
-      await Shared.UpdateFav(user, updatedFavs);
-      setFavPets(updatedFavs);
+    if (lastSwipe.pet && lastSwipe.pet.id) {
+      newSeenPets.delete(lastSwipe.pet.id);
+      setSeenPets(newSeenPets);
     }
     
+    // If the last swipe was a right/like, remove from favorites
+    if (lastSwipe.direction === "right" && lastSwipe.pet && lastSwipe.pet.id && isSignedIn && user) {
+      try {
+        // Fetch the latest favorites list from Firestore
+        const result = await Shared.GetFavList(user);
+        const currentFavs = result?.favorites || [];
+        
+        // Remove the pet ID from favorites
+        const updatedFavs = currentFavs.filter(id => id !== lastSwipe.pet.id);
+        await Shared.UpdateFav(user, updatedFavs);
+        setFavPets(updatedFavs);
+        console.log(`Removed pet ${lastSwipe.pet.id} from favorites`);
+      } catch (error) {
+        console.error("Error removing from favorites:", error);
+      }
+    }
+    
+    // Go back to previous card
     setCurrentIndex(currentIndex - 1);
     setSwipedPets(swipedPets.slice(0, -1));
   };
 
   const handleLikeButton = () => {
-    swipeRight();
+    if (currentIndex < petList.length) {
+      swipeRight();
+    }
   };
 
   const handleNopeButton = () => {
-    swipeLeft();
+    if (currentIndex < petList.length) {
+      swipeLeft();
+    }
   };
 
-  const handleShareButton = () => {
-    
-    console.log("Share button pressed");
-  };
-
-    const renderCards = () => {
+  const renderCards = () => {
     if (currentIndex >= petList.length) {
       return (
         <View style={styles.emptyStateContainer}>
@@ -216,7 +264,6 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
         );
       }
 
-     
       if (index === currentIndex + 1) {
         return (
           <Animated.View
@@ -324,8 +371,8 @@ const styles = StyleSheet.create({
   },
   nextCardStyle: {
     position: "absolute",
-    width: SCREEN_WIDTH * 0.8,
-    height: SCREEN_WIDTH * 1.2, 
+    width: SCREEN_WIDTH * 0.9,
+    height: SCREEN_WIDTH * 1.42, 
     borderRadius: 20,
   },
   emptyStateContainer: {

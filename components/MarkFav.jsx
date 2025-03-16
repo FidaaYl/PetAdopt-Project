@@ -5,36 +5,48 @@ import Shared from "./../Shared/Shared";
 import { useUser } from "@clerk/clerk-expo";
 
 export default function MarkFav({ pet, color = "black", onUpdateFavorites = () => {} }) {
-  const { user } = useUser();
+  const { isSignedIn, user } = useUser();
   const [isFav, setIsFav] = useState(false);
 
-  // Check if the pet is in the favorites list when the component mounts or the user changes
+  // Check if the pet is in the favorites list when the component mounts or when pet ID changes
   useEffect(() => {
-    if (user) {
+    if (isSignedIn && user && pet?.id) {
       checkIfFav();
+    } else {
+      setIsFav(false);
     }
-  }, [user]);
+  }, [isSignedIn, user, pet?.id]);
 
   // Check if the pet is in the favorites list
   const checkIfFav = async () => {
+    if (!pet?.id) return;
+    
     try {
       const result = await Shared.GetFavList(user);
       const favorites = result?.favorites || [];
       setIsFav(favorites.includes(pet.id)); // Update isFav based on Firestore data
     } catch (error) {
       console.error("Error checking favorites:", error);
+      setIsFav(false);
     }
   };
 
   // Add a pet to the favorites list
   const AddToFav = async () => {
+    if (!isSignedIn || !user || !pet?.id) return;
+    
     try {
       const result = await Shared.GetFavList(user);
       const favorites = result?.favorites || [];
-      const updatedFavList = [...favorites, pet.id]; // Add the pet ID to the favorites list
-      await Shared.UpdateFav(user, updatedFavList); // Update Firestore
-      setIsFav(true); // Update local state
-      onUpdateFavorites(); // Trigger the callback to refresh the favorites list
+      
+      // Check if already in favorites to prevent duplicates
+      if (!favorites.includes(pet.id)) {
+        const updatedFavList = [...favorites, pet.id]; // Add the pet ID to the favorites list
+        await Shared.UpdateFav(user, updatedFavList); // Update Firestore
+        setIsFav(true); // Update local state
+        onUpdateFavorites(); // Trigger the callback to refresh the favorites list
+        console.log(`Added pet ${pet.id} to favorites`);
+      }
     } catch (error) {
       console.error("Error adding to favorites:", error);
     }
@@ -42,6 +54,8 @@ export default function MarkFav({ pet, color = "black", onUpdateFavorites = () =
 
   // Remove a pet from the favorites list
   const removeFromFav = async () => {
+    if (!isSignedIn || !user || !pet?.id) return;
+    
     try {
       const result = await Shared.GetFavList(user);
       const favorites = result?.favorites || [];
@@ -49,10 +63,19 @@ export default function MarkFav({ pet, color = "black", onUpdateFavorites = () =
       await Shared.UpdateFav(user, updatedFavList); // Update Firestore
       setIsFav(false); // Update local state
       onUpdateFavorites(); // Trigger the callback to refresh the favorites list
+      console.log(`Removed pet ${pet.id} from favorites`);
     } catch (error) {
       console.error("Error removing from favorites:", error);
     }
   };
+
+  if (!isSignedIn || !user || !pet?.id) {
+    return (
+      <View>
+        <Ionicons name="heart-outline" size={30} color={color} />
+      </View>
+    );
+  }
 
   return (
     <View>
