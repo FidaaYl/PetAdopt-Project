@@ -17,7 +17,7 @@ import {
   doc,
   deleteDoc,
 } from "firebase/firestore";
-import { Link, useNavigation } from "expo-router";
+import { Link, useNavigation, useRouter } from "expo-router";
 import { useUser } from "@clerk/clerk-expo";
 import PetListItem from "../../components/home/PetListItem";
 import Colors from "../../constants/Colors";
@@ -50,7 +50,7 @@ export default function UserPost() {
     });
     setLoader(false);
   };
-
+  const router = useRouter();
   const OnDeletePost = async (docId) => {
     Alert.alert("Delete Post", "Are you sure you want to delete this post?", [
       {
@@ -72,9 +72,18 @@ export default function UserPost() {
     GetUserPost();
   };
 
+  const OnEditPost = (pet) => {
+    router.push({
+      pathname: "/add-new-pet",
+      params: pet,
+    });
+  };
+
   return (
     <View style={{ flex: 1, padding: 20 }}>
-      <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>UserPost</Text>
+      <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>
+        UserPost
+      </Text>
 
       <View style={{ flex: 1 }}>
         <FlatList
@@ -85,14 +94,24 @@ export default function UserPost() {
           renderItem={({ item, index }) => (
             <View>
               <PetListItem pet={item} key={index}></PetListItem>
-              <Pressable
-                onPress={() => OnDeletePost(item?.id)}
-                style={styles.deleteButton}
-              >
-                <Text style={{ fontFamily: "outfit", textAlign: "center" }}>
-                  Delete
-                </Text>
-              </Pressable>
+              <View style={styles.buttonContainer}>
+                <Pressable
+                  onPress={() => OnEditPost(item)}
+                  style={[styles.button, styles.editButton]}
+                >
+                  <Text style={{ fontFamily: "outfit", textAlign: "center" }}>
+                    Edit
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => OnDeletePost(item?.id)}
+                  style={[styles.button, styles.deleteButton]}
+                >
+                  <Text style={{ fontFamily: "outfit", textAlign: "center" }}>
+                    Delete
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           )}
           ListEmptyComponent={<Text>No Post Found</Text>}
@@ -116,14 +135,25 @@ export default function UserPost() {
 }
 
 const styles = StyleSheet.create({
-  deleteButton: {
-    backgroundColor: Colors.LIGHT_PRIMARY,
+  buttonContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 5,
+  },
+  button: {
+    flex: 1,
     padding: 5,
     borderRadius: 7,
-    marginTop: 5,
     marginRight: 10,
+    justifyContent: "center",
+    alignItems: "center",
   },
-
+  editButton: {
+    backgroundColor: Colors.LIGHT_PRIMARY,
+  },
+  deleteButton: {
+    backgroundColor: Colors.LIGHT_PRIMARY,
+  },
   addNewPetContainer: {
     display: "flex",
     flexDirection: "row",

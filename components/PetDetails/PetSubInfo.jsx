@@ -1,8 +1,11 @@
 import { View, Text, Image } from "react-native";
 import React from "react";
 import PetSubInfoCard from "./PetSubInfoCard";
+import { calculatePetAge } from "../../app/Utils/petUtils";
 
 export default function PetSubInfo({ pet }) {
+  const dynamicAge = calculatePetAge(pet?.createdAt, pet?.age);
+
   return (
     <View
       style={{
@@ -18,7 +21,7 @@ export default function PetSubInfo({ pet }) {
         <PetSubInfoCard
           icon={require("./../../assets/images/calendar1.png")}
           title={"Age"}
-          value={pet?.age + " Years"}
+          value={dynamicAge}
         ></PetSubInfoCard>
         <PetSubInfoCard
           icon={require("./../../assets/images/bone1.png")}
@@ -40,7 +43,7 @@ export default function PetSubInfo({ pet }) {
         <PetSubInfoCard
           icon={require("./../../assets/images/weight1.png")}
           title={"Weight"}
-          value={pet?.weight + " Kg"}
+          value={pet?.weight + " KG"}
         ></PetSubInfoCard>
       </View>
     </View>
