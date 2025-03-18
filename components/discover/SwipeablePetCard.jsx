@@ -11,12 +11,12 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const getCardDimensions = () => {
   
   const isLandscape = SCREEN_WIDTH > SCREEN_HEIGHT;
-  const cardWidth = isLandscape ? SCREEN_HEIGHT * 0.5 : SCREEN_WIDTH * 0.8; // Reduced from 0.9
+  const cardWidth = isLandscape ? SCREEN_HEIGHT * 0.8 : SCREEN_WIDTH * 0.9; // Reduced from 0.9
   
  
   const isTablet = (SCREEN_WIDTH > 768) || (SCREEN_HEIGHT > 768);
   
-  const aspectRatio = isTablet ? 1.0 : 1.30; 
+  const aspectRatio = isTablet ? 1.36 : 1.40; 
   
   return {
     width: cardWidth,

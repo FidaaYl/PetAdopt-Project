@@ -2,7 +2,7 @@ import { View, Text, Image, FlatList, TouchableOpacity, Pressable } from "react-
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useUser, useAuth } from "@clerk/clerk-expo";
-import Colors from "../../constants/Colors";
+import Colors from "../constants/Colors";
 import { useRouter } from "expo-router";
 
 export default function Profile() {
@@ -79,7 +79,6 @@ export default function Profile() {
   // Render the profile header
   const renderProfileHeader = () => (
     <View>
-      <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>Profile</Text>
       <View style={{ display: "flex", alignItems: "center", marginVertical: 25 }}>
         <Image
           source={{ uri: user?.imageUrl }}
