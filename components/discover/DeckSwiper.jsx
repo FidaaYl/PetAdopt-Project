@@ -1,16 +1,18 @@
 import React, { useState, useRef, useEffect } from "react";
-import { View, Animated, PanResponder, StyleSheet, Dimensions, Text, TouchableOpacity } from "react-native";
+import { View, Animated, PanResponder, StyleSheet, Dimensions, Text, TouchableOpacity, Alert } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import SwipeablePetCard from "./SwipeablePetCard";
 import Colors from "../../constants/Colors";
 import { useUser } from "@clerk/clerk-expo";
 import Shared from "../../Shared/Shared";
+import { useRouter } from "expo-router";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
 
 export default function DeckSwiper({ petList, onRefresh, refreshData }) {
   const { isSignedIn, user } = useUser();
+  const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [swipedPets, setSwipedPets] = useState([]);
   const [favPets, setFavPets] = useState([]);
@@ -82,10 +84,30 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
     }).start();
   };
 
+  const promptLogin = () => {
+    Alert.alert(
+      "Login Required",
+      "You need to log in to like pets and add them to your favorites.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+          onPress: resetPosition
+        },
+        {
+          text: "Log In",
+          onPress: () => {
+            resetPosition();
+            router.push("/login");
+          }
+        }
+      ]
+    );
+  };
+
   const swipeRight = async () => {
     if (!isSignedIn || !user) {
-      console.log("User not signed in, cannot add to favorites");
-      handleSwipeComplete("right");
+      promptLogin();
       return;
     }
 

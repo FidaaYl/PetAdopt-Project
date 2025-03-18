@@ -27,7 +27,7 @@ export default function Header() {
           {user?.fullName}
         </Text>
       </View>
-      <Link href={"/(tabs)/profile"}>
+      <Link href={"/profile"}>
       <Image
         source={{ uri: user?.imageUrl }}
         style={{

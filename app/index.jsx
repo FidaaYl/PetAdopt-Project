@@ -9,12 +9,11 @@ export default function Index() {
   const rootNavigationState = useRootNavigationState();
 
   useEffect(() => {
-   
-    if (rootNavigationState.key) {
+    // Only update if not already set and navigation is ready
+    if (rootNavigationState?.key && !isNavigationReady) {
       setIsNavigationReady(true);
     }
-  }, [rootNavigationState]);
-
+  }, [rootNavigationState, isNavigationReady]);
 
   if (!isLoaded || !isNavigationReady) {
     return (
@@ -23,15 +22,12 @@ export default function Index() {
       </View>
     );
   }
-
   
   return (
     <View style={{ flex: 1 }}>
       {user ? (
-        
         <Redirect href={'/(tabs)/home'} />
       ) : (
-        
         <Redirect href={'/(tabs)/home'} />
       )}
     </View>

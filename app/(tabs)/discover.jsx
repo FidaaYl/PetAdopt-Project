@@ -59,7 +59,6 @@ export default function Discover() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Discover</Text>
       <Text style={styles.subtitle}>Swipe right to like, left to skip</Text>
       
       {/* Category selector is still shown but doesn't filter results */}
@@ -85,12 +84,7 @@ export default function Discover() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-  },
-  title: {
-    fontFamily: "outfit-medium",
-    fontSize: 30,
-    marginBottom: 1,
+    padding: 15,
   },
   subtitle: {
     fontFamily: "outfit",
