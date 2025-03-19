@@ -1,21 +1,39 @@
-import { View, Text } from "react-native";
+import { View } from "react-native";
 import React from "react";
 import { Tabs } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Colors from "../../constants/Colors";
+import { TouchableOpacity } from "react-native-gesture-handler";
+import { useNavigation } from "expo-router";
 
-export default function Tablayout() {
+export default function TabLayout() {
+  const navigation = useNavigation();
+  
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: Colors.PRIMARY,
+        headerLeft: () => (
+          <TouchableOpacity 
+            onPress={() => navigation.openDrawer()}
+            style={{ marginLeft: 15 }}
+          >
+            <Ionicons name="menu" size={24} color={Colors.PRIMARY} />
+          </TouchableOpacity>
+        ),
+        headerStyle: {
+          backgroundColor: '#fff',
+        },
+        headerTitleStyle: {
+          fontFamily: 'outfit-medium',
+        },
       }}
     >
       <Tabs.Screen
         name="home"
         options={{
           title: "Home",
-          headerShown: false,
+          headerShown: true,
           tabBarIcon: ({ color }) => (
             <Ionicons name="home" size={24} color={color} />
           ),
@@ -25,19 +43,9 @@ export default function Tablayout() {
         name="discover"
         options={{
           title: "Discover",
-          headerShown: false,
+          headerShown: true,
           tabBarIcon: ({ color }) => (
             <Ionicons name="paw" size={24} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="favorite"
-        options={{
-          title: "Favorite",
-          headerShown: false,
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="heart" size={24} color={color} />
           ),
         }}
       />
@@ -45,19 +53,19 @@ export default function Tablayout() {
         name="inbox"
         options={{
           title: "Inbox",
-          headerShown: false,
+          headerShown: true,
           tabBarIcon: ({ color }) => (
             <Ionicons name="chatbubble" size={24} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="tailtalks"
         options={{
-          title: "Profile",
-          headerShown: false,
+          title: "TailTalks",
+          headerShown: true,
           tabBarIcon: ({ color }) => (
-            <Ionicons name="people-circle" size={24} color={color} />
+            <Ionicons name="logo-octocat" size={24} color={color} />
           ),
         }}
       />

@@ -37,6 +37,11 @@ export default function PetInfo({ pet }) {
           >
             {pet?.address}
           </Text>
+          <Text
+            style={{ fontFamily: "outfit", fontSize: 16, color: Colors.GRAY }}
+          >
+            {pet?.city}
+          </Text>
         </View>
         <View></View>
         <MarkFav pet={pet}></MarkFav>

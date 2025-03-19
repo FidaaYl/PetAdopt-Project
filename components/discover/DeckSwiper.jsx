@@ -14,6 +14,7 @@ import Colors from "../../constants/Colors";
 import { useUser, SignIn, useClerk } from "@clerk/clerk-expo";
 import Shared from "../../Shared/Shared";
 import { useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 

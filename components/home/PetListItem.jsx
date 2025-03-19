@@ -3,11 +3,13 @@ import React from "react";
 import Colors from "../../constants/Colors";
 import { useRouter } from "expo-router";
 import MarkFav from "../MarkFav";
+import { calculatePetAge } from "../../app/Utils/petUtils";
 
 const { width } = Dimensions.get("window");
 
 export default function PetListItem({ pet, onUpdateFavorites }) {
   const router = useRouter();
+  const dynamicAge = calculatePetAge(pet?.createdAt, pet?.age);
   return (
     <TouchableOpacity
       onPress={() =>
@@ -33,7 +35,11 @@ export default function PetListItem({ pet, onUpdateFavorites }) {
           top: 10,
         }}
       >
-        <MarkFav pet={pet} color={"white"} onUpdateFavorites={onUpdateFavorites} />
+        <MarkFav
+          pet={pet}
+          color={"white"}
+          onUpdateFavorites={onUpdateFavorites}
+        />
       </View>
       <Image
         source={{ uri: pet?.imageUrl }}
@@ -80,7 +86,7 @@ export default function PetListItem({ pet, onUpdateFavorites }) {
             backgroundColor: Colors.LIGHT_PRIMARY,
           }}
         >
-          {pet?.age} YRS
+          {dynamicAge}
         </Text>
       </View>
     </TouchableOpacity>

@@ -1,4 +1,12 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, RefreshControl, FlatList } from "react-native";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  ScrollView,
+  RefreshControl,
+  FlatList,
+} from "react-native";
 import React, { useState } from "react";
 import Header from "../../components/home/Header";
 import Slider from "../../components/home/Slider";

@@ -60,7 +60,7 @@ export default function Discover() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Discover</Text>
-      
+      <Text style={styles.subtitle}>Swipe right to like, left to skip</Text>
       
       {/* Category selector is still shown but doesn't filter results */}
       <Text style={styles.mixedCategoryText}>Showing pets from all categories</Text>
@@ -85,24 +85,19 @@ export default function Discover() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-  },
-  title: {
-    fontFamily: "outfit-medium",
-    fontSize: 30,
-    marginBottom: 1,
+    padding: 15,
   },
   subtitle: {
     fontFamily: "outfit",
     fontSize: 16,
     color: Colors.GRAY,
-    marginBottom: 2.7,
+    marginBottom: 3,
   },
   mixedCategoryText: {
     fontFamily: "outfit-medium",
     fontSize: 17,
     color: Colors.PRIMARY,
-    marginBottom: 25, 
+    marginBottom: 17, 
   },
   swiperContainer: {
     flex: 1,

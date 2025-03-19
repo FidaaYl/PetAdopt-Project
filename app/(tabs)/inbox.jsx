@@ -82,7 +82,6 @@ export default function Inbox() {
 
   return (
     <View style={{ flex: 1, padding: 10 }}>
-      <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>Inbox</Text>
       <FlatList
         data={MapOtherUserList()}
         refreshControl={
