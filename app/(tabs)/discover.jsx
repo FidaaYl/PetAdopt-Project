@@ -60,7 +60,7 @@ export default function Discover() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Discover</Text>
-      <Text style={styles.subtitle}>Swipe right to like, left to skip</Text>
+      
       
       {/* Category selector is still shown but doesn't filter results */}
       <Text style={styles.mixedCategoryText}>Showing pets from all categories</Text>
