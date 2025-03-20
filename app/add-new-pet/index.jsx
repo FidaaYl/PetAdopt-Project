@@ -10,7 +10,7 @@ import {
   ToastAndroid,
   ActivityIndicator,
 } from "react-native";
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigation, useRouter, useLocalSearchParams } from "expo-router";
 import Colors from "../../constants/Colors";
 import { Picker } from "@react-native-picker/picker";
@@ -54,21 +54,22 @@ export default function AddNewPet() {
   const [type, setType] = useState("");
   const [categoryList, setCategoryList] = useState([]);
 
-  // Memoize petData to avoid unnecessary re-renders
-  const memoizedPetData = useMemo(() => petData, [JSON.stringify(petData)]);
+  // Check if petData has an ID to determine if it's an edit operation
+  const isEditMode = !!petData?.id;
 
   useEffect(() => {
     navigation.setOptions({
-      headerTitle: memoizedPetData ? "Edit Pet" : "Add New Pet", // Dynamic title
+      headerTitle: isEditMode ? "Edit Pet" : "Add New Pet", // Dynamic title
     });
+
     GetCategories();
 
     // Pre-fill form if editing
-    if (memoizedPetData && !isEqual(memoizedPetData, formData)) {
-      setFormData(memoizedPetData);
-      setImage(memoizedPetData.imageUrl);
+    if (isEditMode && !isEqual(petData, formData)) {
+      setFormData(petData);
+      setImage(petData.imageUrl);
     }
-  }, [memoizedPetData]);
+  }, [isEditMode]); // Only re-run when isEditMode changes
 
   const GetCategories = async () => {
     setCategoryList([]);
@@ -162,8 +163,8 @@ export default function AddNewPet() {
     setLoader(true);
 
     // If editing and no new image is selected, use the existing image URL
-    if (memoizedPetData && image === memoizedPetData.imageUrl) {
-      SaveFormData(memoizedPetData.imageUrl); // Use the existing image URL
+    if (isEditMode && image === petData.imageUrl) {
+      SaveFormData(petData.imageUrl); // Use the existing image URL
     } else if (image) {
       // If a new image is selected, upload it
       uploadImage();
@@ -176,9 +177,9 @@ export default function AddNewPet() {
 
   const SaveFormData = async (ImageUrl) => {
     try {
-      if (memoizedPetData) {
+      if (isEditMode) {
         // Update existing pet
-        await updateDoc(doc(db, "Pets", memoizedPetData.id), {
+        await updateDoc(doc(db, "Pets", petData.id), {
           ...formData,
           imageUrl: ImageUrl,
           username: user?.fullName,
@@ -226,7 +227,7 @@ export default function AddNewPet() {
           fontSize: 20,
         }}
       >
-        {memoizedPetData ? "Edit Pet" : "Add New Pet for Adoption"}
+        {isEditMode ? "Edit Pet" : "Add New Pet for Adoption"}
       </Text>
       <Pressable onPress={imagePicker}>
         {!image ? (
@@ -363,7 +364,7 @@ export default function AddNewPet() {
               textAlign: "center",
             }}
           >
-            {memoizedPetData ? "Update" : "Submit"}
+            {isEditMode ? "Update" : "Submit"}
           </Text>
         )}
       </TouchableOpacity>

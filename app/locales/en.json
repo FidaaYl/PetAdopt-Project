@@ -1,0 +1,17 @@
+{
+    "settings": "Settings",
+    "account": "Account",
+    "profileSettings": "Profile Settings",
+    "notifications": "Notifications",
+    "privacy": "Privacy",
+    "preferences": "Preferences",
+    "theme": "Theme",
+    "language": "Language",
+    "other": "Other",
+    "logout": "Log Out",
+    "selectLanguage": "Select Language",
+    "english": "English",
+    "french": "French",
+    "arabic": "Arabic",
+    "cancel": "Cancel"
+  }

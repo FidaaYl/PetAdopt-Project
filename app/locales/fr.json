@@ -1,0 +1,17 @@
+{
+    "settings": "Paramètres",
+    "account": "Compte",
+    "profileSettings": "Paramètres de profil",
+    "notifications": "Notifications",
+    "privacy": "Confidentialité",
+    "preferences": "Préférences",
+    "theme": "Thème",
+    "language": "Langue",
+    "other": "Autre",
+    "logout": "Se déconnecter",
+    "selectLanguage": "Choisir la langue",
+    "english": "Anglais",
+    "french": "Français",
+    "arabic": "Arabe",
+    "cancel": "Annuler"
+  }

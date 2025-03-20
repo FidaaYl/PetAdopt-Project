@@ -1,5 +1,14 @@
 import React, { useState, useRef, useEffect } from "react";
-import { View, Animated, PanResponder, StyleSheet, Dimensions, Text, TouchableOpacity, Alert } from "react-native";
+import {
+  View,
+  Animated,
+  PanResponder,
+  StyleSheet,
+  Dimensions,
+  Text,
+  TouchableOpacity,
+  Alert,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import SwipeablePetCard from "./SwipeablePetCard";
 import Colors from "../../constants/Colors";
@@ -8,7 +17,7 @@ import Shared from "../../Shared/Shared";
 import { useRouter } from "expo-router";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
-const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
+const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.1;
 
 export default function DeckSwiper({ petList, onRefresh, refreshData }) {
   const { isSignedIn, user } = useUser();
@@ -42,7 +51,7 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
   useEffect(() => {
     // Reset position when petList changes
     resetPosition();
-    
+
     // Only get favorites if user is signed in
     if (isSignedIn && user) {
       getFavorites();
@@ -92,20 +101,22 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
         {
           text: "Cancel",
           style: "cancel",
-          onPress: resetPosition
+          onPress: resetPosition,
         },
         {
           text: "Log In",
           onPress: () => {
             resetPosition();
             router.push("/login");
-          }
-        }
+          },
+        },
       ]
     );
   };
 
   const swipeRight = async () => {
+    console.log("swipeRight CALLED"); // Debug log - function entry
+
     if (!isSignedIn || !user) {
       promptLogin();
       return;
@@ -113,7 +124,8 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
 
     // Make sure we're not out of bounds
     if (currentIndex >= petList.length) {
-      console.log("No more pets to swipe");
+      console.log("No more pets to swipe - swipeRight early exit"); // Debug log - early exit
+
       return;
     }
 
@@ -121,18 +133,22 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
     if (currentPet) {
       // Store the pet to be added to favorites after the swipe animation
       const petToAdd = { ...currentPet };
-      
+
       // Mark as seen
       const newSeenPets = new Set(seenPets);
       newSeenPets.add(currentPet.id);
       setSeenPets(newSeenPets);
-      
+      console.log("swipeRight - BEFORE handleSwipeComplete"); // Debug log - before function call
+
       // Complete the swipe animation and add to favorites after animation
       handleSwipeComplete("right", petToAdd);
+      console.log("swipeRight - AFTER handleSwipeComplete"); // Debug log - after function call
     }
   };
 
   const swipeLeft = () => {
+    console.log("swipeLeft CALLED"); // Debug log - function entry
+
     // Make sure we're not out of bounds
     if (currentIndex >= petList.length) {
       console.log("No more pets to swipe");
@@ -146,8 +162,10 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
       newSeenPets.add(currentPet.id);
       setSeenPets(newSeenPets);
     }
-    
+    console.log("swipeLeft - BEFORE handleSwipeComplete"); // Debug log - before function call
+
     handleSwipeComplete("left");
+    console.log("swipeLeft - AFTER handleSwipeComplete"); // Debug log - after function call
   };
 
   const addToFavorites = async (pet) => {
@@ -155,12 +173,12 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
       console.log("Invalid pet data, cannot add to favorites");
       return;
     }
-    
+
     try {
       // Always fetch the latest favorites from Firestore to ensure we have the most current data
       const result = await Shared.GetFavList(user);
       const currentFavs = result?.favorites || [];
-      
+
       // Check if already in favorites to prevent duplicates
       if (!currentFavs.includes(pet.id)) {
         const updatedFavs = [...currentFavs, pet.id];
@@ -176,53 +194,72 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
   };
 
   const handleSwipeComplete = (direction, petToAdd = null) => {
+    console.log("handleSwipeComplete - direction:", direction); // Debug log - function entry, direction
+
     const x = direction === "right" ? SCREEN_WIDTH + 100 : -SCREEN_WIDTH - 100;
     Animated.timing(position, {
       toValue: { x, y: 0 },
       duration: 300,
       useNativeDriver: false,
     }).start(async () => {
+      console.log("handleSwipeComplete - animation started"); // Debug log - animation start
+
       // If this is a right swipe and we have a pet to add to favorites
       if (direction === "right" && petToAdd && isSignedIn && user) {
         await addToFavorites(petToAdd);
+        console.log(
+          "handleSwipeComplete - added to favorites (if right swipe)"
+        ); // Debug log - favorites
       }
-      
+
       const swipedPet = petList[currentIndex];
-      setSwipedPets([...swipedPets, { 
-        pet: swipedPet, 
-        direction 
-      }]);
-      
+      setSwipedPets([
+        ...swipedPets,
+        {
+          pet: swipedPet,
+          direction,
+        },
+      ]);
+      console.log("handleSwipeComplete - swipedPets updated"); // Debug log - swipedPets update
+
       // Move to next unseen pet
       const nextIndex = currentIndex + 1;
       setCurrentIndex(nextIndex);
-      
+      console.log("handleSwipeComplete - currentIndex updated to:", nextIndex); // Debug log - currentIndex update
+
       // Reset position for the next card
       position.setValue({ x: 0, y: 0 });
+      console.log("handleSwipeComplete - position reset"); // Debug log - position reset
     });
   };
 
   const handleUndo = async () => {
     if (swipedPets.length === 0) return;
-    
+
     const lastSwipe = swipedPets[swipedPets.length - 1];
-    
+
     // Remove from seen pets
     const newSeenPets = new Set(seenPets);
     if (lastSwipe.pet && lastSwipe.pet.id) {
       newSeenPets.delete(lastSwipe.pet.id);
       setSeenPets(newSeenPets);
     }
-    
+
     // If the last swipe was a right/like, remove from favorites
-    if (lastSwipe.direction === "right" && lastSwipe.pet && lastSwipe.pet.id && isSignedIn && user) {
+    if (
+      lastSwipe.direction === "right" &&
+      lastSwipe.pet &&
+      lastSwipe.pet.id &&
+      isSignedIn &&
+      user
+    ) {
       try {
         // Fetch the latest favorites list from Firestore
         const result = await Shared.GetFavList(user);
         const currentFavs = result?.favorites || [];
-        
+
         // Remove the pet ID from favorites
-        const updatedFavs = currentFavs.filter(id => id !== lastSwipe.pet.id);
+        const updatedFavs = currentFavs.filter((id) => id !== lastSwipe.pet.id);
         await Shared.UpdateFav(user, updatedFavs);
         setFavPets(updatedFavs);
         console.log(`Removed pet ${lastSwipe.pet.id} from favorites`);
@@ -230,7 +267,7 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
         console.error("Error removing from favorites:", error);
       }
     }
-    
+
     // Go back to previous card
     setCurrentIndex(currentIndex - 1);
     setSwipedPets(swipedPets.slice(0, -1));
@@ -249,12 +286,14 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
   };
 
   const renderCards = () => {
+    console.log("renderCards CALLED - currentIndex:", currentIndex); // Debug Log - Function Entry and currentIndex
+
     if (currentIndex >= petList.length) {
       return (
         <View style={styles.emptyStateContainer}>
           <Text style={styles.emptyStateText}>No more pets available!</Text>
-          <TouchableOpacity 
-            style={styles.refreshButton} 
+          <TouchableOpacity
+            style={styles.refreshButton}
             onPress={() => {
               setCurrentIndex(0);
               setSwipedPets([]);
@@ -269,59 +308,72 @@ export default function DeckSwiper({ petList, onRefresh, refreshData }) {
       );
     }
 
-    return petList.map((pet, index) => {
-      if (index < currentIndex) return null;
+    return petList
+      .map((pet, index) => {
+        if (index < currentIndex) return null;
 
-      if (index === currentIndex) {
-        return (
-          <SwipeablePetCard
-            key={pet.id}
-            pet={pet}
-            position={panResponder}
-            rotate={rotate}
-            scale={1}
-            likeOpacity={likeOpacity}
-            nopeOpacity={nopeOpacity}
-          />
-        );
-      }
+        if (index === currentIndex) {
+          return (
+            <SwipeablePetCard
+              key={pet.id}
+              pet={pet}
+              position={panResponder}
+              rotate={rotate}
+              scale={1}
+              likeOpacity={likeOpacity}
+              nopeOpacity={nopeOpacity}
+            />
+          );
+        }
 
-      if (index === currentIndex + 1) {
-        return (
-          <Animated.View
-            key={pet.id}
-            style={[styles.nextCardStyle, { transform: [{ scale: nextCardScale }] }]}
-          >
-            <SwipeablePetCard pet={pet} scale={1} rotate="0deg" />
-          </Animated.View>
-        );
-      }
+        if (index === currentIndex + 1) {
+          return (
+            <Animated.View
+              key={pet.id}
+              style={[
+                styles.nextCardStyle,
+                { transform: [{ scale: nextCardScale }] },
+              ]}
+            >
+              <SwipeablePetCard pet={pet} scale={1} rotate="0deg" />
+            </Animated.View>
+          );
+        }
 
-      return null;
-    }).reverse();
+        return null;
+      })
+      .reverse();
   };
 
   return (
     <View style={styles.container}>
-      <View style={styles.cardsContainer}>
-        {renderCards()}
-      </View>
+      <View style={styles.cardsContainer}>{renderCards()}</View>
 
       {currentIndex < petList.length && (
         <View style={styles.buttonContainer}>
-          <TouchableOpacity style={styles.undoButton} onPress={handleUndo} disabled={swipedPets.length === 0}>
-            <Ionicons 
-              name="arrow-undo" 
-              size={24} 
-              color={swipedPets.length === 0 ? Colors.GRAY : Colors.PRIMARY} 
+          <TouchableOpacity
+            style={styles.undoButton}
+            onPress={handleUndo}
+            disabled={swipedPets.length === 0}
+          >
+            <Ionicons
+              name="arrow-undo"
+              size={24}
+              color={swipedPets.length === 0 ? Colors.GRAY : Colors.PRIMARY}
             />
           </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.nopeButton} onPress={handleNopeButton}>
+
+          <TouchableOpacity
+            style={styles.nopeButton}
+            onPress={handleNopeButton}
+          >
             <Ionicons name="close" size={32} color="#FF3B30" />
           </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.likeButton} onPress={handleLikeButton}>
+
+          <TouchableOpacity
+            style={styles.likeButton}
+            onPress={handleLikeButton}
+          >
             <Ionicons name="heart" size={32} color="#7F00FF" />
           </TouchableOpacity>
         </View>
@@ -337,20 +389,20 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   cardsContainer: {
-    flex: 1, 
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
-    marginTop: 15 
+    marginTop: 15,
   },
   buttonContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
     width: "100%",
     paddingTop: 30,
-    paddingBottom: 0, 
+    paddingBottom: 0,
     paddingHorizontal: 30,
-    marginTop: 1, 
+    marginTop: 1,
   },
   undoButton: {
     width: 50,
@@ -394,7 +446,7 @@ const styles = StyleSheet.create({
   nextCardStyle: {
     position: "absolute",
     width: SCREEN_WIDTH * 0.9,
-    height: SCREEN_WIDTH * 1.42, 
+    height: SCREEN_WIDTH * 1.42,
     borderRadius: 20,
   },
   emptyStateContainer: {
@@ -422,5 +474,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.WHITE,
     marginLeft: 10,
-  }
+  },
 });

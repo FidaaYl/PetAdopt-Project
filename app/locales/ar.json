@@ -1,0 +1,17 @@
+{
+    "settings": "إعدادات",
+    "account": "الحساب",
+    "profileSettings": "إعدادات الملف الشخصي",
+    "notifications": "الإشعارات",
+    "privacy": "الخصوصية",
+    "preferences": "التفضيلات",
+    "theme": "النمط",
+    "language": "اللغة",
+    "other": "أخرى",
+    "logout": "تسجيل الخروج",
+    "selectLanguage": "اختر لغة",
+    "english": "الإنجليزية",
+    "french": "الفرنسية",
+    "arabic": "العربية",
+    "cancel": "إلغاء"
+  }

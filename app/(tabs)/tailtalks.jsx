@@ -52,12 +52,12 @@ export default function TailTalks() {
         orderBy("createdAt", "desc")
       );
       const querySnapshot = await getDocs(q);
-      
+
       const postList = [];
       querySnapshot.forEach((doc) => {
         postList.push({ id: doc.id, ...doc.data() });
       });
-      
+
       setPosts(postList);
     } catch (error) {
       console.error("Error fetching posts:", error);
@@ -68,7 +68,7 @@ export default function TailTalks() {
 
   const handleAddPost = async () => {
     if (!newPost.trim() || !user) return;
-    
+
     setLoading(true);
     try {
       await addDoc(collection(db, "TailTalks"), {
@@ -78,7 +78,7 @@ export default function TailTalks() {
         createdAt: serverTimestamp(),
         comments: [],
       });
-      
+
       setNewPost("");
       fetchPosts();
     } catch (error) {
@@ -90,7 +90,7 @@ export default function TailTalks() {
 
   const handleAddComment = async (postId) => {
     if (!commentText.trim() || !user) return;
-    
+
     setLoading(true);
     try {
       const postRef = doc(db, "TailTalks", postId);
@@ -102,7 +102,7 @@ export default function TailTalks() {
           createdAt: new Date().toISOString(),
         }),
       });
-      
+
       setCommentText("");
       setActiveCommentPost(null);
       fetchPosts();
@@ -115,28 +115,34 @@ export default function TailTalks() {
 
   const renderPost = ({ item }) => {
     const isCommentActive = activeCommentPost === item.id;
-    
+
     return (
       <View style={styles.postContainer}>
         <View style={styles.postHeader}>
           <MaterialIcons name="person" size={24} color={Colors.PRIMARY} />
           <Text style={styles.userName}>{item.userName}</Text>
         </View>
-        
+
         <Text style={styles.postContent}>{item.content}</Text>
-        
+
         <View style={styles.postFooter}>
           <TouchableOpacity
             style={styles.commentButton}
-            onPress={() => setActiveCommentPost(isCommentActive ? null : item.id)}
+            onPress={() =>
+              setActiveCommentPost(isCommentActive ? null : item.id)
+            }
           >
-            <MaterialIcons name="chat-bubble-outline" size={20} color={Colors.PRIMARY} />
+            <MaterialIcons
+              name="chat-bubble-outline"
+              size={20}
+              color={Colors.PRIMARY}
+            />
             <Text style={styles.commentButtonText}>
               {item.comments?.length || 0} Comments
             </Text>
           </TouchableOpacity>
         </View>
-        
+
         {isCommentActive && (
           <View style={styles.commentSection}>
             <View style={styles.commentInputContainer}>
@@ -154,7 +160,7 @@ export default function TailTalks() {
                 <MaterialIcons name="send" size={20} color={Colors.WHITE} />
               </TouchableOpacity>
             </View>
-            
+
             {item.comments && item.comments.length > 0 ? (
               <FlatList
                 data={item.comments}
@@ -162,8 +168,14 @@ export default function TailTalks() {
                 renderItem={({ item: comment }) => (
                   <View style={styles.commentItem}>
                     <View style={styles.commentHeader}>
-                      <MaterialIcons name="person" size={16} color={Colors.PRIMARY} />
-                      <Text style={styles.commentUserName}>{comment.userName}</Text>
+                      <MaterialIcons
+                        name="person"
+                        size={16}
+                        color={Colors.PRIMARY}
+                      />
+                      <Text style={styles.commentUserName}>
+                        {comment.userName}
+                      </Text>
                     </View>
                     <Text style={styles.commentContent}>{comment.content}</Text>
                   </View>
@@ -181,8 +193,22 @@ export default function TailTalks() {
   // Check if user is signed in, display login screen if not
   if (!isSignedIn) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
-        <Text style={{ fontFamily: "outfit-medium", fontSize: 24, marginBottom: 20, textAlign: "center" }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          padding: 20,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: "outfit-medium",
+            fontSize: 24,
+            marginBottom: 20,
+            textAlign: "center",
+          }}
+        >
           Please log in to access TailTalks.
         </Text>
         <Pressable
@@ -195,7 +221,13 @@ export default function TailTalks() {
             alignItems: "center",
           }}
         >
-          <Text style={{ fontFamily: "outfit-medium", fontSize: 18, color: Colors.WHITE }}>
+          <Text
+            style={{
+              fontFamily: "outfit-medium",
+              fontSize: 18,
+              color: Colors.WHITE,
+            }}
+          >
             Log In
           </Text>
         </Pressable>
@@ -237,7 +269,9 @@ export default function TailTalks() {
             onRefresh={fetchPosts}
             contentContainerStyle={styles.postList}
             ListEmptyComponent={
-              <Text style={styles.emptyListText}>No posts yet. Be the first to share!</Text>
+              <Text style={styles.emptyListText}>
+                No posts yet. Be the first to share!
+              </Text>
             }
           />
         )}

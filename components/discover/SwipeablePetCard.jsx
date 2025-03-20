@@ -1,30 +1,43 @@
 import React from "react";
-import { View, Text, Image, StyleSheet, Dimensions, Animated, TouchableOpacity, Platform } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  Dimensions,
+  Animated,
+  TouchableOpacity,
+  Platform,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Colors from "../../constants/Colors";
 import { useRouter } from "expo-router";
 
-
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
-
 const getCardDimensions = () => {
-  
   const isLandscape = SCREEN_WIDTH > SCREEN_HEIGHT;
   const cardWidth = isLandscape ? SCREEN_HEIGHT * 0.8 : SCREEN_WIDTH * 0.9; // Reduced from 0.9
-  
- 
-  const isTablet = (SCREEN_WIDTH > 768) || (SCREEN_HEIGHT > 768);
-  
-  const aspectRatio = isTablet ? 1.36 : 1.40; 
-  
+
+  const isTablet = SCREEN_WIDTH > 768 || SCREEN_HEIGHT > 768;
+
+  const aspectRatio = isTablet ? 1.36 : 1.4;
+
   return {
     width: cardWidth,
     height: cardWidth * aspectRatio,
   };
 };
 
-export default function SwipeablePetCard({ pet, position, scale, rotate, likeOpacity, nopeOpacity, onPress }) {
+export default function SwipeablePetCard({
+  pet,
+  position,
+  scale,
+  rotate,
+  likeOpacity,
+  nopeOpacity,
+  onPress,
+}) {
   const router = useRouter();
   const { width: cardWidth, height: cardHeight } = getCardDimensions();
 
@@ -35,53 +48,55 @@ export default function SwipeablePetCard({ pet, position, scale, rotate, likeOpa
     });
   };
 
- 
   const fontSize = {
     large: SCREEN_WIDTH * 0.055,
     medium: SCREEN_WIDTH * 0.035,
     small: SCREEN_WIDTH * 0.03,
   };
 
-  
   const badgeSize = SCREEN_WIDTH * 0.02;
 
   return (
     <Animated.View
       style={[
-        styles.card, 
+        styles.card,
         {
           width: cardWidth,
           height: cardHeight,
           transform: [{ scale }, { rotate }],
           position: "absolute",
-        }
+        },
       ]}
       {...(position ? position.panHandlers : {})}
     >
       <Image source={{ uri: pet?.imageUrl }} style={styles.image} />
-      
+
       {likeOpacity && (
-        <Animated.View 
+        <Animated.View
           style={[
-            styles.likeContainer, 
-            { opacity: likeOpacity, padding: badgeSize }
+            styles.likeContainer,
+            { opacity: likeOpacity, padding: badgeSize },
           ]}
         >
-          <Text style={[styles.likeText, { fontSize: fontSize.large }]}>LIKE</Text>
+          <Text style={[styles.likeText, { fontSize: fontSize.large }]}>
+            LIKE
+          </Text>
         </Animated.View>
       )}
-      
+
       {nopeOpacity && (
-        <Animated.View 
+        <Animated.View
           style={[
-            styles.nopeContainer, 
-            { opacity: nopeOpacity, padding: badgeSize }
+            styles.nopeContainer,
+            { opacity: nopeOpacity, padding: badgeSize },
           ]}
         >
-          <Text style={[styles.nopeText, { fontSize: fontSize.large }]}>NOPE</Text>
+          <Text style={[styles.nopeText, { fontSize: fontSize.large }]}>
+            NOPE
+          </Text>
         </Animated.View>
       )}
-      
+
       <View style={styles.infoContainer}>
         <View style={styles.nameAgeContainer}>
           <Text style={[styles.name, { fontSize: fontSize.large }]}>
@@ -91,13 +106,13 @@ export default function SwipeablePetCard({ pet, position, scale, rotate, likeOpa
             {pet?.age} YRS
           </Text>
         </View>
-        
+
         <Text style={[styles.breed, { fontSize: fontSize.medium }]}>
           {pet?.breed}
         </Text>
-        
-        <TouchableOpacity 
-          style={styles.detailsButton} 
+
+        <TouchableOpacity
+          style={styles.detailsButton}
           onPress={showDetails}
           activeOpacity={0.7}
         >
@@ -123,7 +138,7 @@ const styles = StyleSheet.create({
     shadowRadius: 3.84,
     elevation: 5,
     overflow: "hidden",
-    
+
     ...Platform.select({
       ios: {
         shadowRadius: 5,
@@ -133,7 +148,7 @@ const styles = StyleSheet.create({
   },
   image: {
     width: "100%",
-    height: "69%", 
+    height: "69%",
     resizeMode: "cover",
   },
   infoContainer: {
@@ -148,7 +163,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontFamily: "outfit-bold",
-    flex: 1, 
+    flex: 1,
   },
   age: {
     fontFamily: "outfit-medium",
@@ -171,7 +186,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 10,
     alignItems: "center",
-    marginTop: 2, 
+    marginTop: 2,
   },
   detailsText: {
     fontFamily: "outfit-medium",
