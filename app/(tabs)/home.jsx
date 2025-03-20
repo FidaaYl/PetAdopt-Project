@@ -10,7 +10,7 @@ import {
 import React, { useState } from "react";
 import Header from "../../components/home/Header";
 import Slider from "../../components/home/Slider";
-import PetListbyCategory from "../../components/home/PetListbyCategory";
+import SearchBar from "../../components/home/SearchBar";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Colors from "../../constants/Colors";
 import { Link } from "expo-router";
@@ -18,9 +18,10 @@ import { Link } from "expo-router";
 export default function Home() {
   const sections = [
     { id: "header", component: <Header /> },
+    { id: "searchBar", component: <SearchBar /> },
     { id: "slider", component: <Slider /> },
-    { id: "petList", component: <PetListbyCategory /> },
   ];
+  
   return (
     <FlatList
       data={sections}
