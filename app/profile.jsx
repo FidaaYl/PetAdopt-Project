@@ -27,7 +27,7 @@ export default function Profile() {
       id: 2,
       name: "Favorites",
       icon: "heart",
-      path: "/(tabs)/favorite",
+      path: "/favorite",
     },
     {
       id: 3,
