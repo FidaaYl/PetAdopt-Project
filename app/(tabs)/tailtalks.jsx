@@ -1,417 +1,252 @@
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
-  TouchableOpacity,
-  TextInput,
+  FlatList,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
+  RefreshControl,
+  TouchableOpacity,
+  Alert,
 } from "react-native";
-import React, { useEffect, useState } from "react";
-import { useNavigation, useRouter } from "expo-router";
 import { useUser } from "@clerk/clerk-expo";
-import { MaterialIcons } from "@expo/vector-icons";
-import Colors from "../../constants/Colors";
+import { collection, query, orderBy, getDocs, Timestamp } from "firebase/firestore";
 import { db } from "../../config/FirebaseConfig";
-import {
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  orderBy,
-  serverTimestamp,
-  doc,
-  updateDoc,
-  arrayUnion,
-} from "firebase/firestore";
+import Colors from "../../constants/Colors";
+import PostItem from "../../components/tailtalks/PostItem";
+import CreatePostForm from "../../components/tailtalks/CreatePostForm";
+import { MaterialIcons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
 export default function TailTalks() {
-  const navigation = useNavigation();
+  const { user } = useUser();
   const router = useRouter();
-  const { user, isSignedIn } = useUser();
-  const [loading, setLoading] = useState(false);
   const [posts, setPosts] = useState([]);
-  const [newPost, setNewPost] = useState("");
-  const [commentText, setCommentText] = useState("");
-  const [activeCommentPost, setActiveCommentPost] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [showPostForm, setShowPostForm] = useState(false);
+  const [editingPost, setEditingPost] = useState(null);
 
-  useEffect(() => {
-    if (isSignedIn) {
-      fetchPosts();
-    }
-  }, [isSignedIn]);
-
-  const fetchPosts = async () => {
-    setLoading(true);
+  const fetchPosts = useCallback(async () => {
     try {
       const q = query(
         collection(db, "TailTalks"),
         orderBy("createdAt", "desc")
       );
+      
       const querySnapshot = await getDocs(q);
-
-      const postList = [];
+      const fetchedPosts = [];
+      
       querySnapshot.forEach((doc) => {
-        postList.push({ id: doc.id, ...doc.data() });
+        const data = doc.data();
+        const formattedData = {
+          ...data,
+          createdAt: data.createdAt instanceof Timestamp 
+            ? data.createdAt.toDate().toISOString() 
+            : data.createdAt,
+          updatedAt: data.updatedAt instanceof Timestamp 
+            ? data.updatedAt.toDate().toISOString() 
+            : data.updatedAt
+        };
+        fetchedPosts.push({ id: doc.id, ...formattedData });
       });
-
-      setPosts(postList);
+      
+      setPosts(fetchedPosts);
     } catch (error) {
       console.error("Error fetching posts:", error);
+      Alert.alert("Error", "Failed to load posts. Please try again later.");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchPosts();
+  }, [fetchPosts]);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchPosts();
   };
 
-  const handleAddPost = async () => {
-    if (!newPost.trim() || !user) return;
-
-    setLoading(true);
-    try {
-      await addDoc(collection(db, "TailTalks"), {
-        content: newPost,
-        userName: user.fullName || user.primaryEmailAddress?.emailAddress,
-        userEmail: user.primaryEmailAddress?.emailAddress,
-        createdAt: serverTimestamp(),
-        comments: [],
-      });
-
-      setNewPost("");
-      fetchPosts();
-    } catch (error) {
-      console.error("Error adding post:", error);
-    } finally {
-      setLoading(false);
-    }
+  const handlePostSuccess = () => {
+    setShowPostForm(false);
+    setEditingPost(null);
+    fetchPosts();
   };
 
-  const handleAddComment = async (postId) => {
-    if (!commentText.trim() || !user) return;
+  const handleEditPost = (post) => {
+    setEditingPost(post);
+    setShowPostForm(true);
+  };
 
-    setLoading(true);
-    try {
-      const postRef = doc(db, "TailTalks", postId);
-      await updateDoc(postRef, {
-        comments: arrayUnion({
-          content: commentText,
+  const handleCancelEdit = () => {
+    setEditingPost(null);
+    setShowPostForm(false);
+  };
+
+  const navigateToUserPosts = () => {
+    if (user) {
+      router.push({
+        pathname: "/(components)/tailtalks/UserPosts",
+        params: {
+          userId: user.id,
           userName: user.fullName || user.primaryEmailAddress?.emailAddress,
-          userEmail: user.primaryEmailAddress?.emailAddress,
-          createdAt: new Date().toISOString(),
-        }),
+          userEmail: user.primaryEmailAddress?.emailAddress
+        }
       });
-
-      setCommentText("");
-      setActiveCommentPost(null);
-      fetchPosts();
-    } catch (error) {
-      console.error("Error adding comment:", error);
-    } finally {
-      setLoading(false);
     }
   };
 
-  const renderPost = ({ item }) => {
-    const isCommentActive = activeCommentPost === item.id;
+  const navigateToUserProfile = (postUser) => {
+    router.push({
+      pathname: "/(components)/tailtalks/UserPosts",
+      params: {
+        userId: postUser.userId || '',
+        userName: postUser.userName,
+        userEmail: postUser.userEmail
+      }
+    });
+  };
 
-    return (
-      <View style={styles.postContainer}>
-        <View style={styles.postHeader}>
-          <MaterialIcons name="person" size={24} color={Colors.PRIMARY} />
-          <Text style={styles.userName}>{item.userName}</Text>
-        </View>
-
-        <Text style={styles.postContent}>{item.content}</Text>
-
-        <View style={styles.postFooter}>
-          <TouchableOpacity
-            style={styles.commentButton}
-            onPress={() =>
-              setActiveCommentPost(isCommentActive ? null : item.id)
-            }
+  const renderHeader = () => (
+    <View>
+      <View style={styles.headerActions}>
+        <Text style={styles.headerTitle}>TailTalks Community</Text>
+        <View style={styles.actionButtons}>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => setShowPostForm(!showPostForm)}
           >
-            <MaterialIcons
-              name="chat-bubble-outline"
-              size={20}
-              color={Colors.PRIMARY}
+            <MaterialIcons 
+              name={showPostForm ? "close" : "add"} 
+              size={24} 
+              color={Colors.PRIMARY} 
             />
-            <Text style={styles.commentButtonText}>
-              {item.comments?.length || 0} Comments
-            </Text>
           </TouchableOpacity>
         </View>
-
-        {isCommentActive && (
-          <View style={styles.commentSection}>
-            <View style={styles.commentInputContainer}>
-              <TextInput
-                style={styles.commentInput}
-                placeholder="Add a comment..."
-                value={commentText}
-                onChangeText={setCommentText}
-                multiline
-              />
-              <TouchableOpacity
-                style={styles.sendButton}
-                onPress={() => handleAddComment(item.id)}
-              >
-                <MaterialIcons name="send" size={20} color={Colors.WHITE} />
-              </TouchableOpacity>
-            </View>
-
-            {item.comments && item.comments.length > 0 ? (
-              <FlatList
-                data={item.comments}
-                keyExtractor={(_, index) => index.toString()}
-                renderItem={({ item: comment }) => (
-                  <View style={styles.commentItem}>
-                    <View style={styles.commentHeader}>
-                      <MaterialIcons
-                        name="person"
-                        size={16}
-                        color={Colors.PRIMARY}
-                      />
-                      <Text style={styles.commentUserName}>
-                        {comment.userName}
-                      </Text>
-                    </View>
-                    <Text style={styles.commentContent}>{comment.content}</Text>
-                  </View>
-                )}
-              />
-            ) : (
-              <Text style={styles.noCommentsText}>No comments yet</Text>
-            )}
-          </View>
-        )}
       </View>
-    );
-  };
+      
+      {showPostForm && (
+        <CreatePostForm 
+          editPost={editingPost}
+          onSuccess={handlePostSuccess}
+          onCancel={handleCancelEdit}
+        />
+      )}
+      
+      <Text style={styles.sectionTitle}>Recent Posts</Text>
+    </View>
+  );
 
-  // Check if user is signed in, display login screen if not
-  if (!isSignedIn) {
+  if (loading && !refreshing) {
     return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 20,
-        }}
-      >
-        <Text
-          style={{
-            fontFamily: "outfit-medium",
-            fontSize: 24,
-            marginBottom: 20,
-            textAlign: "center",
-          }}
-        >
-          Please log in to access TailTalks.
-        </Text>
-        <Pressable
-          onPress={() => router.push("/login")}
-          style={{
-            backgroundColor: Colors.PRIMARY,
-            padding: 15,
-            borderRadius: 10,
-            width: "100%",
-            alignItems: "center",
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: "outfit-medium",
-              fontSize: 18,
-              color: Colors.WHITE,
-            }}
-          >
-            Log In
-          </Text>
-        </Pressable>
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={Colors.PRIMARY} />
       </View>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
-      <View style={styles.container}>
-        <View style={styles.newPostContainer}>
-          <TextInput
-            style={styles.newPostInput}
-            placeholder="Share your pet adoption experience..."
-            value={newPost}
-            onChangeText={setNewPost}
-            multiline
-          />
-          <TouchableOpacity
-            style={styles.postButton}
-            onPress={handleAddPost}
-            disabled={loading}
-          >
-            <Text style={styles.postButtonText}>Post</Text>
-          </TouchableOpacity>
-        </View>
-
-        {loading && !posts.length ? (
-          <ActivityIndicator size="large" color={Colors.PRIMARY} />
-        ) : (
-          <FlatList
-            data={posts}
-            renderItem={renderPost}
-            keyExtractor={(item) => item.id}
-            refreshing={loading}
+    <View style={styles.container}>
+      <FlatList
+        data={posts}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <PostItem 
+            post={{
+              ...item,
+              onEdit: user?.primaryEmailAddress?.emailAddress === item.userEmail ? handleEditPost : null,
+              onUserPress: () => navigateToUserProfile({
+                userId: item.userId,
+                userName: item.userName,
+                userEmail: item.userEmail
+              })
+            }}
             onRefresh={fetchPosts}
-            contentContainerStyle={styles.postList}
-            ListEmptyComponent={
-              <Text style={styles.emptyListText}>
-                No posts yet. Be the first to share!
-              </Text>
-            }
           />
         )}
-      </View>
-    </KeyboardAvoidingView>
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="pets" size={50} color={Colors.PRIMARY} />
+            <Text style={styles.emptyText}>No posts yet. Be the first to share!</Text>
+          </View>
+        }
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[Colors.PRIMARY]}
+          />
+        }
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    backgroundColor: Colors.WHITE,
+    backgroundColor: "#f8f8f8",
   },
-  newPostContainer: {
-    flexDirection: "row",
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: Colors.PRIMARY,
-    borderRadius: 15,
-    padding: 10,
-    backgroundColor: Colors.LIGHT_PRIMARY,
-  },
-  newPostInput: {
+  loadingContainer: {
     flex: 1,
-    fontFamily: "outfit",
-    padding: 10,
-    minHeight: 80,
-  },
-  postButton: {
-    backgroundColor: Colors.PRIMARY,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 20,
-    borderRadius: 10,
-    alignSelf: "flex-end",
   },
-  postButtonText: {
-    color: Colors.WHITE,
-    fontFamily: "outfit-medium",
-  },
-  postList: {
-    paddingBottom: 20,
-  },
-  postContainer: {
-    backgroundColor: Colors.WHITE,
-    borderRadius: 15,
-    padding: 15,
-    marginBottom: 15,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-  },
-  postHeader: {
+  headerActions: {
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 10,
-  },
-  userName: {
-    marginLeft: 5,
-    fontFamily: "outfit-medium",
-    fontSize: 16,
-  },
-  postContent: {
-    fontFamily: "outfit",
-    fontSize: 16,
     marginBottom: 15,
   },
-  postFooter: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-  },
-  commentButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 5,
-  },
-  commentButtonText: {
-    marginLeft: 5,
-    fontFamily: "outfit",
+  headerTitle: {
+    fontFamily: "outfit-medium",
+    fontSize: 22,
     color: Colors.PRIMARY,
   },
-  commentSection: {
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#e0e0e0",
-  },
-  commentInputContainer: {
+  actionButtons: {
     flexDirection: "row",
-    marginBottom: 10,
+    gap: 10,
   },
-  commentInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    borderRadius: 10,
-    padding: 8,
-    fontFamily: "outfit",
-  },
-  sendButton: {
-    backgroundColor: Colors.PRIMARY,
+  actionButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.LIGHT_PRIMARY,
     justifyContent: "center",
     alignItems: "center",
-    width: 40,
-    borderRadius: 10,
-    marginLeft: 10,
+    borderWidth: 1,
+    borderColor: Colors.PRIMARY,
   },
-  commentItem: {
-    padding: 10,
-    backgroundColor: "#f9f9f9",
-    borderRadius: 10,
-    marginBottom: 8,
-  },
-  commentHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 5,
-  },
-  commentUserName: {
-    marginLeft: 5,
+  sectionTitle: {
     fontFamily: "outfit-medium",
-    fontSize: 14,
+    fontSize: 18,
+    marginBottom: 10,
+    color: "#333",
   },
-  commentContent: {
-    fontFamily: "outfit",
-    fontSize: 14,
+  listContent: {
+    padding: 15,
+    paddingBottom: 30,
   },
-  noCommentsText: {
-    fontFamily: "outfit",
-    fontSize: 14,
-    fontStyle: "italic",
-    color: "#888",
-    textAlign: "center",
-    padding: 10,
+  emptyContainer: {
+    padding: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.WHITE,
+    borderRadius: 15,
+    marginTop: 20,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
   },
-  emptyListText: {
+  emptyText: {
     fontFamily: "outfit-medium",
     fontSize: 16,
-    textAlign: "center",
-    marginTop: 40,
+    marginTop: 15,
     color: "#888",
+    textAlign: "center",
   },
 });

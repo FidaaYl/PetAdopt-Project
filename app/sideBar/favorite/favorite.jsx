@@ -1,11 +1,11 @@
 import { View, Text, FlatList, Pressable, RefreshControl } from "react-native";
 import React, { useEffect, useState, useCallback } from "react";
-import Shared from "../Shared/Shared";
+import Shared from "../../../Shared/Shared";
 import { useUser } from "@clerk/clerk-expo";
 import { collection, query, where, getDocs } from "firebase/firestore";
-import { db } from "../config/FirebaseConfig";
-import PetListItem from "../components/home/PetListItem";
-import Colors from "../constants/Colors";
+import { db } from "../../../config/FirebaseConfig";
+import PetListItem from "../../../components/home/PetListItem";
+import Colors from "../../../constants/Colors";
 import { useRouter, useFocusEffect } from "expo-router";
 
 export default function Favorite() {

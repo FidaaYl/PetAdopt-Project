@@ -8,7 +8,7 @@ export default function SearchBar() {
   const router = useRouter();
 
   const handleSearchPress = () => {
-    router.push("/search");
+    router.push("/search/search");
   };
 
   return (

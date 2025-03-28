@@ -3,11 +3,9 @@ import React, { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "./../../config/FirebaseConfig";
 import DeckSwiper from "../../components/discover/DeckSwiper";
-import Category from "../../components/home/Category";
 import Colors from "../../constants/Colors";
 
 export default function Discover() {
-  const [selectedCategory, setSelectedCategory] = useState("All");
   const [petList, setPetList] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,7 +26,6 @@ export default function Discover() {
         pets.push(petData);
       });
       
-      
       const shuffledPets = shuffleArray(pets);
       setPetList(shuffledPets);
     } catch (error) {
@@ -38,7 +35,6 @@ export default function Discover() {
     }
   };
 
-  
   const shuffleArray = (array) => {
     const newArray = [...array];
     for (let i = newArray.length - 1; i > 0; i--) {
@@ -48,23 +44,12 @@ export default function Discover() {
     return newArray;
   };
 
-  const handleCategoryChange = (value) => {
-    setSelectedCategory(value);
-    
-  };
-
   const handleRefresh = () => {
     getAllPets();
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Discover</Text>
-      <Text style={styles.subtitle}>Swipe right to like, left to skip</Text>
-      
-      {/* Category selector is still shown but doesn't filter results */}
-      <Text style={styles.mixedCategoryText}>Showing pets from all categories</Text>
-      
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.PRIMARY} />
@@ -85,19 +70,7 @@ export default function Discover() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 15,
-  },
-  subtitle: {
-    fontFamily: "outfit",
-    fontSize: 16,
-    color: Colors.GRAY,
-    marginBottom: 3,
-  },
-  mixedCategoryText: {
-    fontFamily: "outfit-medium",
-    fontSize: 17,
-    color: Colors.PRIMARY,
-    marginBottom: 17, 
+    paddingTop: 15,
   },
   swiperContainer: {
     flex: 1,

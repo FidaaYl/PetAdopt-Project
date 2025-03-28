@@ -27,7 +27,7 @@ export default function Header() {
           {user?.fullName}
         </Text>
       </View>
-      <Link href={"/profile"}>
+      <Link href={"/sideBar/profile"}>
       <Image
         source={{ uri: user?.imageUrl }}
         style={{

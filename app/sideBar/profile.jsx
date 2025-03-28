@@ -2,7 +2,7 @@ import { View, Text, Image, FlatList, TouchableOpacity, Pressable } from "react-
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useUser, useAuth } from "@clerk/clerk-expo";
-import Colors from "../constants/Colors";
+import Colors from "../../constants/Colors";
 import { useRouter } from "expo-router";
 
 export default function Profile() {

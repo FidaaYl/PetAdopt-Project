@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, SafeAreaView, ScrollView, Image } from 'react-native';
 import React from 'react';
 import { Stack } from 'expo-router';
-import Colors from "../constants/Colors";
+import Colors from "../../../constants/Colors";
 
 export default function About() {
   return (

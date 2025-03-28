@@ -10,9 +10,9 @@ import {
 } from "react-native";
 import { Stack } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import Colors from "../constants/Colors";
+import Colors from "../../constants/Colors";
 import { useTheme } from "react-native-paper";
-import i18n from "../app/Utils/i18n";
+import i18n from "../Utils/i18n";
 import * as Localization from "expo-localization";
 
 export default function Settings() {
