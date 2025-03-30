@@ -4,20 +4,20 @@ import * as WebBrowser from 'expo-web-browser';
 import { useOAuth } from '@clerk/clerk-expo';
 import React, { useCallback } from 'react';
 import * as Linking from 'expo-linking';
+import { useTranslation } from 'react-i18next'; // Import useTranslation
 
 // Handle any pending authentication sessions
 WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
+  const { t } = useTranslation(); // Initialize useTranslation
   const { startOAuthFlow } = useOAuth({ strategy: 'oauth_google' });
 
   const onPress = useCallback(async () => {
     try {
-      // Start the authentication process by calling `startOAuthFlow()`
       const { createdSessionId, setActive } = await startOAuthFlow({
         redirectUrl: Linking.createURL('/(tabs)/home', { scheme: 'myapp' }),
       });
-      // If sign in was successful, set the active session
       if (createdSessionId) {
         setActive({ session: createdSessionId });
       } else {
@@ -35,13 +35,13 @@ export default function LoginScreen() {
         style={styles.image}
       />
       <View style={styles.content}>
-        <Text style={styles.title}>Meet your new pet!</Text>
+        <Text style={styles.title}>{t('loginTitle')}</Text> {/* Translate Title */}
         <Text style={styles.subtitle}>
-          Let's start a new journey together with your new pet!
+          {t('loginSubtitle')} {/* Translate Subtitle */}
         </Text>
       </View>
       <Pressable onPress={onPress} style={styles.button}>
-        <Text style={styles.buttonText}>Get Started</Text>
+        <Text style={styles.buttonText}>{t('loginGetStarted')}</Text> {/* Translate Button Text */}
       </Pressable>
     </View>
   );
@@ -54,11 +54,10 @@ const styles = StyleSheet.create({
   },
   image: {
     width: '100%',
-    height: 400, // Adjust height as needed
+    height: 400,
     resizeMode: 'contain',
   },
   content: {
-    
     padding: 20,
     alignItems: 'center',
     justifyContent: 'center',
@@ -80,10 +79,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.PRIMARY,
     width: '90%',
     borderRadius: 14,
-    position: 'absolute', // Position the button absolutely
-    bottom: 20, // Place it at the bottom with some margin
-    alignSelf: 'center', // Center horizontally
-    marginHorizontal: 20, // Add horizontal margin for better spacing
+    position: 'absolute',
+    bottom: 20,
+    alignSelf: 'center',
+    marginHorizontal: 20,
   },
   buttonText: {
     fontFamily: 'outfit-medium',

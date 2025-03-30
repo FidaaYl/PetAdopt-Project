@@ -3,23 +3,25 @@ import {
   View,
   StyleSheet,
   Dimensions,
-  Text,
+  Text, // Import Text
   TouchableOpacity,
   ActivityIndicator,
   Pressable,
+  
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import PetCard from "./PetCard"; // Renamed from SwipeablePetCard
+import PetCard from "./PetCard";
 import Colors from "../../constants/Colors";
 import { useUser, SignIn, useClerk } from "@clerk/clerk-expo";
 import Shared from "../../Shared/Shared";
 
 import { useRouter } from "expo-router";
+import { useTranslation } from 'react-i18next'; // Import useTranslation
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 export default function PetCardList({ petList, onRefresh, refreshData }) {
-  // Renamed
+  const { t } = useTranslation(); // Initialize useTranslation
   const { user, isSignedIn } = useUser();
   const { signOut } = useClerk();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -32,13 +34,14 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
     if (isSignedIn) {
       getFavoritesAndFilterPets();
     } else {
-      setAvailablePets(petList);
+      setAvailablePets(petList || []);
       setCurrentIndex(0);
       setFavPets([]);
     }
   }, [user, petList, isSignedIn]);
 
   const getFavoritesAndFilterPets = async () => {
+     if (!user) return;
     setIsLoading(true);
     try {
       const result = await Shared.GetFavList(user);
@@ -47,7 +50,8 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
         : new Set();
       setFavPets(Array.from(favorites));
 
-      const available = petList.filter((pet) => !favorites.has(pet.id));
+      const currentPetList = petList || [];
+      const available = currentPetList.filter((pet) => pet?.id && !favorites.has(pet.id));
       setAvailablePets(available);
       setCurrentIndex(0);
     } catch (error) {
@@ -58,10 +62,16 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
   };
 
   const addToFavorites = async (pet) => {
+     if (!user || !pet?.id) return;
     if (!favPets.includes(pet.id)) {
       const updatedFavs = [...favPets, pet.id];
-      await Shared.UpdateFav(user, updatedFavs);
-      setFavPets(updatedFavs);
+       try {
+          await Shared.UpdateFav(user, updatedFavs);
+          setFavPets(updatedFavs);
+      } catch(error) {
+          console.error("Failed to update favorites:", error);
+          
+      }
     }
   };
 
@@ -73,18 +83,15 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
     const currentPet = availablePets[currentIndex];
     if (currentPet) {
       addToFavorites(currentPet);
-      // Move to the next pet after liking
       setCurrentIndex((prevIndex) => prevIndex + 1);
     }
   };
 
   const handleNextButton = () => {
-    // Move to the next pet
     setCurrentIndex((prevIndex) => prevIndex + 1);
   };
 
   const handlePreviousButton = () => {
-    // Move to the previous pet
     setCurrentIndex((prevIndex) => Math.max(0, prevIndex - 1));
   };
 
@@ -93,7 +100,7 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
       return (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.PRIMARY} />
-          <Text style={styles.loadingText}>Loading Pets...</Text>
+          <Text style={styles.loadingText}>{t('loadingPets')}</Text> {/* Translate */}
         </View>
       );
     }
@@ -101,13 +108,13 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
       return (
         <View style={styles.notSignedInContainer}>
           <Text style={styles.notSignedInText}>
-            Please log in to view available pets.
+            {t('discoverLoginPrompt')} {/* Translate */}
           </Text>
           <Pressable
             onPress={() => router.push("/login")}
             style={styles.loginButton}
           >
-            <Text style={styles.loginButtonText}>Log In</Text>
+            <Text style={styles.loginButtonText}>{t('logIn')}</Text> {/* Translate */}
           </Pressable>
         </View>
       );
@@ -116,7 +123,7 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
     if (currentIndex >= availablePets.length) {
       return (
         <View style={styles.emptyStateContainer}>
-          <Text style={styles.emptyStateText}>No more pets available!</Text>
+          <Text style={styles.emptyStateText}>{t('discoverNoMorePets')}</Text> {/* Translate */}
           <TouchableOpacity
             style={styles.refreshButton}
             onPress={() => {
@@ -125,7 +132,7 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
             }}
           >
             <Ionicons name="refresh" size={24} color={Colors.WHITE} />
-            <Text style={styles.refreshButtonText}>Refresh</Text>
+            <Text style={styles.refreshButtonText}>{t('discoverRefreshButton')}</Text> {/* Translate */}
           </TouchableOpacity>
         </View>
       );
@@ -141,10 +148,10 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
     <View style={styles.container}>
       <View style={styles.cardContainer}>{renderCard()}</View>
 
-      {isSignedIn && currentIndex < availablePets.length && (
+      {isSignedIn && availablePets.length > 0 && currentIndex < availablePets.length && (
         <View style={styles.buttonContainer}>
           <TouchableOpacity
-            style={styles.navButton}
+            style={[styles.navButton, currentIndex === 0 && styles.disabledButton]}
             onPress={handlePreviousButton}
             disabled={currentIndex === 0}
           >
@@ -159,7 +166,7 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
             style={styles.likeButton}
             onPress={handleLikeButton}
           >
-            <Ionicons name="heart" size={32} color="#7F00FF" />
+            <Ionicons name="heart" size={32} color={Colors.RED} />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.navButton} onPress={handleNextButton}>
@@ -176,22 +183,23 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "space-between",
+    paddingBottom: 10,
   },
   cardContainer: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
-    marginTop: 15,
+    paddingHorizontal: 10,
   },
   buttonContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
+    alignItems: 'center',
     width: "100%",
-    paddingTop: 30,
-    paddingBottom: 0,
+    paddingVertical: 10,
     paddingHorizontal: 30,
-    marginTop: 1,
+    height: 80,
   },
   navButton: {
     width: 50,
@@ -207,37 +215,43 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   likeButton: {
-    width: 60,
-    height: 60,
+    width: 65,
+    height: 65,
     backgroundColor: Colors.WHITE,
-    borderRadius: 30,
+    borderRadius: 35,
     justifyContent: "center",
     alignItems: "center",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 1.5,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 2.5,
+    elevation: 5,
+  },
+  disabledButton: {
+      opacity: 0.5,
   },
   emptyStateContainer: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
+    width: '100%',
   },
   emptyStateText: {
     fontFamily: "outfit-medium",
-    fontSize: 24,
+    fontSize: 22,
     color: Colors.GRAY,
     marginBottom: 20,
+    textAlign: 'center',
   },
   refreshButton: {
     backgroundColor: Colors.PRIMARY,
-    padding: 15,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
     borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    width: 150,
   },
   refreshButtonText: {
     fontFamily: "outfit-medium",
@@ -252,7 +266,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 10,
-    fontFamily: "outfit-medium",
+    fontFamily: "outfit",
     fontSize: 16,
     color: Colors.GRAY,
   },
@@ -264,15 +278,17 @@ const styles = StyleSheet.create({
   },
   notSignedInText: {
     fontFamily: "outfit-medium",
-    fontSize: 24,
+    fontSize: 22,
     marginBottom: 20,
     textAlign: "center",
+    color: Colors.DARK_GRAY,
   },
   loginButton: {
     backgroundColor: Colors.PRIMARY,
-    padding: 15,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
     borderRadius: 10,
-    width: "100%",
+    minWidth: "60%",
     alignItems: "center",
   },
   loginButtonText: {

@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl, 
 } from "react-native";
 import React, { useEffect, useState } from "react";
 import { useNavigation, useRouter } from "expo-router";
@@ -27,8 +28,10 @@ import {
   updateDoc,
   arrayUnion,
 } from "firebase/firestore";
+import { useTranslation } from 'react-i18next'; 
 
 export default function TailTalks() {
+  const { t } = useTranslation(); 
   const navigation = useNavigation();
   const router = useRouter();
   const { user, isSignedIn } = useUser();
@@ -42,7 +45,10 @@ export default function TailTalks() {
     if (isSignedIn) {
       fetchPosts();
     }
-  }, [isSignedIn]);
+    // Add cleanup function or dependency array if navigation setup is needed
+    // Example: Set options in navigation header
+    // navigation.setOptions({ title: t('tailTalksTitle') });
+  }, [isSignedIn, navigation, t]); // Added t and navigation dependencies
 
   const fetchPosts = async () => {
     setLoading(true);
@@ -61,6 +67,7 @@ export default function TailTalks() {
       setPosts(postList);
     } catch (error) {
       console.error("Error fetching posts:", error);
+      // Optionally: Show a translated error message to the user
     } finally {
       setLoading(false);
     }
@@ -80,9 +87,10 @@ export default function TailTalks() {
       });
 
       setNewPost("");
-      fetchPosts();
+      fetchPosts(); // Refetch posts after adding a new one
     } catch (error) {
       console.error("Error adding post:", error);
+      // Optionally: Show a translated error message
     } finally {
       setLoading(false);
     }
@@ -90,6 +98,9 @@ export default function TailTalks() {
 
   const handleAddComment = async (postId) => {
     if (!commentText.trim() || !user) return;
+
+    // Prevent double submission while loading
+    if (loading) return;
 
     setLoading(true);
     try {
@@ -99,15 +110,16 @@ export default function TailTalks() {
           content: commentText,
           userName: user.fullName || user.primaryEmailAddress?.emailAddress,
           userEmail: user.primaryEmailAddress?.emailAddress,
-          createdAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(), // Use ISO string for consistency
         }),
       });
 
       setCommentText("");
-      setActiveCommentPost(null);
-      fetchPosts();
+      setActiveCommentPost(null); // Close comment section after posting
+      fetchPosts(); // Refetch to show the new comment
     } catch (error) {
       console.error("Error adding comment:", error);
+      // Optionally: Show a translated error message
     } finally {
       setLoading(false);
     }
@@ -115,14 +127,17 @@ export default function TailTalks() {
 
   const renderPost = ({ item }) => {
     const isCommentActive = activeCommentPost === item.id;
+    const commentCount = item.comments?.length || 0;
 
     return (
       <View style={styles.postContainer}>
         <View style={styles.postHeader}>
           <MaterialIcons name="person" size={24} color={Colors.PRIMARY} />
+          {/* User name - usually not translated unless it's a generic placeholder */}
           <Text style={styles.userName}>{item.userName}</Text>
         </View>
 
+        {/* Post content - fetched from DB, not translated */}
         <Text style={styles.postContent}>{item.content}</Text>
 
         <View style={styles.postFooter}>
@@ -137,34 +152,40 @@ export default function TailTalks() {
               size={20}
               color={Colors.PRIMARY}
             />
+            {/* Comment Count - uses pluralization */}
             <Text style={styles.commentButtonText}>
-              {item.comments?.length || 0} Comments
+              {t('commentsCount', { count: commentCount })}
             </Text>
           </TouchableOpacity>
+          {/* Add Like button or other actions here if needed */}
         </View>
 
+        {/* Comment Section */}
         {isCommentActive && (
           <View style={styles.commentSection}>
             <View style={styles.commentInputContainer}>
               <TextInput
                 style={styles.commentInput}
-                placeholder="Add a comment..."
+                placeholder={t('addCommentPlaceholder')} // Translate placeholder
                 value={commentText}
                 onChangeText={setCommentText}
                 multiline
+                placeholderTextColor={Colors.GRAY} // Explicitly set placeholder color
               />
               <TouchableOpacity
                 style={styles.sendButton}
                 onPress={() => handleAddComment(item.id)}
+                disabled={loading || !commentText.trim()} // Disable if loading or empty
               >
                 <MaterialIcons name="send" size={20} color={Colors.WHITE} />
               </TouchableOpacity>
             </View>
 
+            {/* Render Comments */}
             {item.comments && item.comments.length > 0 ? (
               <FlatList
-                data={item.comments}
-                keyExtractor={(_, index) => index.toString()}
+                data={[...item.comments].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))} // Sort comments by date descending
+                keyExtractor={(_, index) => index.toString()} // Use index or a unique comment ID if available
                 renderItem={({ item: comment }) => (
                   <View style={styles.commentItem}>
                     <View style={styles.commentHeader}>
@@ -173,16 +194,20 @@ export default function TailTalks() {
                         size={16}
                         color={Colors.PRIMARY}
                       />
+                      {/* Comment user name - not translated */}
                       <Text style={styles.commentUserName}>
                         {comment.userName}
                       </Text>
+                      {/* Optionally add comment timestamp here */}
                     </View>
+                    {/* Comment content - not translated */}
                     <Text style={styles.commentContent}>{comment.content}</Text>
                   </View>
                 )}
               />
             ) : (
-              <Text style={styles.noCommentsText}>No comments yet</Text>
+              // No comments text
+              <Text style={styles.noCommentsText}>{t('noCommentsYet')}</Text>
             )}
           </View>
         )}
@@ -199,28 +224,33 @@ export default function TailTalks() {
           justifyContent: "center",
           alignItems: "center",
           padding: 20,
+          backgroundColor: Colors.WHITE // Added background color
         }}
       >
+        {/* Login Prompt */}
         <Text
           style={{
             fontFamily: "outfit-medium",
             fontSize: 24,
             marginBottom: 20,
             textAlign: "center",
+            color: Colors.DARK_GRAY // Added text color
           }}
         >
-          Please log in to access TailTalks.
+          {t('tailTalksLoginPrompt')}
         </Text>
         <Pressable
-          onPress={() => router.push("/login")}
+          onPress={() => router.push("/login")} // Ensure '/login' route exists
           style={{
             backgroundColor: Colors.PRIMARY,
-            padding: 15,
+            paddingVertical: 12, // Adjusted padding
+            paddingHorizontal: 15,
             borderRadius: 10,
-            width: "100%",
+            width: "80%", // Adjusted width
             alignItems: "center",
           }}
         >
+          {/* Login Button Text */}
           <Text
             style={{
               fontFamily: "outfit-medium",
@@ -228,58 +258,72 @@ export default function TailTalks() {
               color: Colors.WHITE,
             }}
           >
-            Log In
+            {t('logIn')}
           </Text>
         </Pressable>
       </View>
     );
   }
 
+  // Main view when signed in
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: Colors.WHITE }} // Added background color
       behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 64 : 0} // Adjust offset if needed
     >
       <View style={styles.container}>
+        {/* New Post Input Area */}
         <View style={styles.newPostContainer}>
           <TextInput
             style={styles.newPostInput}
-            placeholder="Share your pet adoption experience..."
+            placeholder={t('newPostPlaceholder')} // Translate placeholder
             value={newPost}
             onChangeText={setNewPost}
             multiline
+            placeholderTextColor={Colors.GRAY} // Explicitly set placeholder color
           />
           <TouchableOpacity
-            style={styles.postButton}
+            style={[styles.postButton, (!newPost.trim() || loading) && styles.disabledButton]} // Style disabled state
             onPress={handleAddPost}
-            disabled={loading}
+            disabled={!newPost.trim() || loading} // Disable if empty or loading
           >
-            <Text style={styles.postButtonText}>Post</Text>
+            {/* Post Button Text */}
+            <Text style={styles.postButtonText}>{t('postButtonText')}</Text>
           </TouchableOpacity>
         </View>
 
+        {/* Loading Indicator or Post List */}
         {loading && !posts.length ? (
-          <ActivityIndicator size="large" color={Colors.PRIMARY} />
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={Colors.PRIMARY} />
+            {/* Optionally add loading text */}
+            {/* <Text style={styles.loadingText}>{t('loadingPosts')}</Text> */}
+          </View>
         ) : (
           <FlatList
             data={posts}
             renderItem={renderPost}
             keyExtractor={(item) => item.id}
-            refreshing={loading}
-            onRefresh={fetchPosts}
+            refreshControl={ // Use RefreshControl within FlatList
+              <RefreshControl refreshing={loading} onRefresh={fetchPosts} colors={[Colors.PRIMARY]}/>
+            }
             contentContainerStyle={styles.postList}
             ListEmptyComponent={
-              <Text style={styles.emptyListText}>
-                No posts yet. Be the first to share!
-              </Text>
+              // Empty List Text
+              !loading && ( // Only show if not loading
+                  <Text style={styles.emptyListText}>
+                    {t('noPostsYet')}
+                  </Text>
+              )
             }
+            keyboardShouldPersistTaps="handled" // Dismiss keyboard on tap outside inputs
           />
         )}
       </View>
     </KeyboardAvoidingView>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,

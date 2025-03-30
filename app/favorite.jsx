@@ -7,13 +7,18 @@ import { db } from "../config/FirebaseConfig";
 import PetListItem from "../components/home/PetListItem";
 import Colors from "../constants/Colors";
 import { useRouter, useFocusEffect } from "expo-router";
+import { useTranslation } from 'react-i18next'; // Import useTranslation
+import './../app/Utils/i18n'; // Ensure i18n is initialized
 
 export default function Favorite() {
+
   const { isSignedIn, user } = useUser();
   const [favIds, setFavIds] = useState([]);
   const [favPetList, setFavPetList] = useState([]);
   const [loader, setLoader] = useState(false);
   const router = useRouter();
+
+  const { t } = useTranslation(); // Initialize useTranslation
 
   // Fetch favorite pet IDs and list when the screen comes into focus
   useFocusEffect(
@@ -96,7 +101,7 @@ export default function Favorite() {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
         <Text style={{ fontFamily: "outfit-medium", fontSize: 24, marginBottom: 20, textAlign: "center" }}>
-          Please log in to view your favorite pets.
+          {t('favLogin')}
         </Text>
         <Pressable
           onPress={() => router.push("/login")}
@@ -109,7 +114,7 @@ export default function Favorite() {
           }}
         >
           <Text style={{ fontFamily: "outfit-medium", fontSize: 18, color: Colors.WHITE }}>
-            Log In
+            {t('drawerHome')}
           </Text>
         </Pressable>
       </View>

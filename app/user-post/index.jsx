@@ -1,11 +1,11 @@
 import {
   View,
-  Text,
+  Text, // Import Text
   FlatList,
   Pressable,
   StyleSheet,
   Alert,
-  ScrollView,
+  ScrollView, // Imported but not used
 } from "react-native";
 import React, { useEffect, useState } from "react";
 import { db } from "../../config/FirebaseConfig";
@@ -22,8 +22,10 @@ import { useUser } from "@clerk/clerk-expo";
 import PetListItem from "../../components/home/PetListItem";
 import Colors from "../../constants/Colors";
 import { MaterialIcons } from "@expo/vector-icons";
+import { useTranslation } from 'react-i18next'; // Import useTranslation
 
 export default function UserPost() {
+  const { t } = useTranslation(); // Initialize useTranslation
   const navigation = useNavigation();
   const { user } = useUser();
   const [loader, setLoader] = useState(false);
@@ -31,10 +33,10 @@ export default function UserPost() {
 
   useEffect(() => {
     navigation.setOptions({
-      headerTitle: "User Post",
+      headerTitle: t('userPostHeaderTitle'), // Translate Header Title
     });
     user && GetUserPost();
-  }, [user]);
+  }, [user, t]); // Added t dependency
 
   const GetUserPost = async () => {
     setLoader(true);
@@ -45,76 +47,105 @@ export default function UserPost() {
     );
     const querySnapshot = await getDocs(q);
 
+    // Store the firestore document ID along with the data
+    const posts = [];
     querySnapshot.forEach((doc) => {
-      setUserPostList((prev) => [...prev, doc.data()]);
+      posts.push({ firestoreId: doc.id, ...doc.data() });
     });
+    setUserPostList(posts);
+    // setUserPostList([]); // Original code cleared list after setting it, corrected above
+    // querySnapshot.forEach((doc) => {
+    //   setUserPostList((prev) => [...prev, doc.data()]); // Original code potentially added duplicate keys if run multiple times
+    // });
     setLoader(false);
   };
   const router = useRouter();
-  const OnDeletePost = async (docId) => {
-    Alert.alert("Delete Post", "Are you sure you want to delete this post?", [
-      {
-        text: "Cancel",
-        onPress: () => console.log("Cancel Pressed"),
-        style: "cancel",
-      },
-      {
-        text: "Delete",
-        onPress: () => {
-          deletePost(docId);
-        },
-      },
-    ]);
+  const OnDeletePost = (docId) => { // docId is passed directly now based on usage below
+    if (!docId) {
+        console.error("Cannot delete post: Missing ID");
+        Alert.alert(t('errorTitle'), t('deleteErrorMissingId'));
+        return;
+    }
+    Alert.alert(
+        t('deleteAlertTitle'), // Translate Alert Title
+        t('deleteAlertMessage'), // Translate Alert Message
+        [
+          {
+            text: t('cancel'), // Translate Cancel Button
+            onPress: () => console.log("Cancel Pressed"),
+            style: "cancel",
+          },
+          {
+            text: t('deleteButton'), // Translate Delete Button
+            onPress: () => {
+              deletePost(docId);
+            },
+            style: 'destructive' // Added destructive style
+          },
+        ]
+    );
   };
 
+
   const deletePost = async (docId) => {
-    await deleteDoc(doc(db, "Pets", docId));
-    GetUserPost();
+    setLoader(true); // Show loader during delete
+    try {
+        await deleteDoc(doc(db, "Pets", docId));
+        await GetUserPost(); // Refresh the list after deletion
+    } catch (error) {
+        console.error("Error deleting post: ", error);
+        Alert.alert(t('errorTitle'), t('deleteErrorFailed'));
+        setLoader(false); // Ensure loader stops if delete fails
+    }
+    // GetUserPost already sets loader to false on completion/error
   };
 
   const OnEditPost = (pet) => {
     router.push({
       pathname: "/add-new-pet",
-      params: pet,
+      params: pet, // Pass the whole pet object
     });
   };
 
   return (
     <View style={{ flex: 1, padding: 20 }}>
       <Text style={{ fontFamily: "outfit-medium", fontSize: 30 }}>
-        UserPost
+        {t('userPostHeaderTitle')} {/* Translate Screen Title */}
       </Text>
 
       <View style={{ flex: 1 }}>
         <FlatList
           data={userPostList}
+          keyExtractor={(item) => item.firestoreId || item.id} // Use firestoreId or fallback to item.id
           numColumns={2}
           refreshing={loader}
           onRefresh={GetUserPost}
-          renderItem={({ item, index }) => (
+          renderItem={({ item, index }) => ( // Keep index if PetListItem uses it, otherwise remove
             <View>
-              <PetListItem pet={item} key={index}></PetListItem>
+              {/* Pass firestoreId or id if needed by PetListItem or its interactions */}
+              <PetListItem pet={item} key={item.firestoreId || item.id} />
               <View style={styles.buttonContainer}>
                 <Pressable
                   onPress={() => OnEditPost(item)}
                   style={[styles.button, styles.editButton]}
                 >
                   <Text style={{ fontFamily: "outfit", textAlign: "center" }}>
-                    Edit
+                    {t('editButton')} {/* Translate */}
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() => OnDeletePost(item?.id)}
+                  // Pass the correct ID for deletion
+                  onPress={() => OnDeletePost(item?.firestoreId || item?.id)}
                   style={[styles.button, styles.deleteButton]}
                 >
                   <Text style={{ fontFamily: "outfit", textAlign: "center" }}>
-                    Delete
+                    {t('deleteButton')} {/* Translate */}
                   </Text>
                 </Pressable>
               </View>
             </View>
           )}
-          ListEmptyComponent={<Text>No Post Found</Text>}
+          ListEmptyComponent={<Text>{t('noPostsFound')}</Text>} /* Translate */
         />
       </View>
 
@@ -127,7 +158,7 @@ export default function UserPost() {
             color: Colors.PRIMARY,
           }}
         >
-          Add New Pet
+          {t('addNewPetLink')} {/* Translate */}
         </Text>
       </Link>
     </View>
@@ -144,7 +175,7 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 5,
     borderRadius: 7,
-    marginRight: 10,
+    marginRight: 10, // Keep marginRight as per original
     justifyContent: "center",
     alignItems: "center",
   },

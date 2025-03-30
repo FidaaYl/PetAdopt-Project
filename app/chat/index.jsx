@@ -7,12 +7,16 @@ import {
   collection,
   addDoc,
   onSnapshot,
+  query, // Import query
+  orderBy, // Import orderBy
 } from "firebase/firestore";
 import { db } from "../../config/FirebaseConfig";
 import { useUser } from "@clerk/clerk-expo";
 import { GiftedChat, Bubble } from "react-native-gifted-chat";
+import { useTranslation } from 'react-i18next'; // Import useTranslation
 
 export default function ChatScreen() {
+  const { t } = useTranslation(); // Initialize useTranslation
   const params = useLocalSearchParams();
   const navigation = useNavigation();
   const { user } = useUser();
@@ -20,49 +24,72 @@ export default function ChatScreen() {
 
   useEffect(() => {
     GetUserDetails();
-    const unsubscribe = onSnapshot(
+    const q = query(
       collection(db, "Chat", params?.id, "Messages"),
-      (snapshot) => {
-        const messageData = snapshot.docs.map((doc) => ({
-          _id: doc.id,
-          ...doc.data(),
-          createdAt: new Date(doc.data().createdAt),
-        }));
-
-        // Sort messages in descending order (newest first)
-        const sortedMessages = messageData.sort(
-          (a, b) => b.createdAt - a.createdAt
-        );
-
-        setMessages(sortedMessages);
-      }
+      orderBy("createdAt", "desc") // Order messages by creation time descending
     );
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const messageData = snapshot.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          _id: doc.id,
+          text: data.text,
+          createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt), // Convert Firestore Timestamp to Date object
+          user: data.user,
+        };
+      });
+      setMessages(messageData);
+    });
     return () => unsubscribe();
-  }, []);
+  }, [params?.id]); // Depend on params.id
 
   const GetUserDetails = async () => {
-    const docRef = doc(db, "Chat", params?.id);
-    const docSnap = await getDoc(docRef);
-    const result = docSnap.data();
-
-    const otherUser = result?.users.filter(
-      (item) => item.email !== user?.primaryEmailAddress?.emailAddress
-    );
-
-    navigation.setOptions({
-      headerTitle: otherUser[0]?.name || "Chat",
-    });
+    if (!params?.id) return; // Guard against missing params.id
+    try {
+      const docRef = doc(db, "Chat", params.id);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        const result = docSnap.data();
+        const otherUser = result?.users?.find( // Use find instead of filter for single result
+          (item) => item.email !== user?.primaryEmailAddress?.emailAddress
+        );
+        navigation.setOptions({
+          headerTitle: otherUser?.name || t('defaultChatTitle'), // Translate default title
+        });
+      } else {
+        console.log("No such chat document!");
+        navigation.setOptions({ headerTitle: t('defaultChatTitle') }); // Use default title if chat not found
+      }
+    } catch (error) {
+      console.error("Error fetching chat details:", error);
+      navigation.setOptions({ headerTitle: t('defaultChatTitle') }); // Use default title on error
+    }
   };
 
-  const onSend = async (newMessage) => {
-    setMessages((previousMessage) =>
-      GiftedChat.append(previousMessage, newMessage)
-    );
+  const onSend = async (newMessages = []) => {
+    if (!params?.id) return; // Guard against missing params.id
+
     const messageToSend = {
-      ...newMessage[0],
-      createdAt: Date.now(),
+      ...newMessages[0],
+      createdAt: new Date(), // Use client-side Date object
+      // Optionally add serverTimestamp if preferred and handle conversion on read
+      // createdAt: serverTimestamp(),
     };
-    await addDoc(collection(db, "Chat", params.id, "Messages"), messageToSend);
+
+    // Optimistically update UI first
+    setMessages((previousMessages) =>
+      GiftedChat.append(previousMessages, newMessages)
+    );
+
+    try {
+      await addDoc(
+        collection(db, "Chat", params.id, "Messages"),
+        messageToSend
+      );
+    } catch (error) {
+        console.error("Error sending message:", error);
+        // Optionally: revert optimistic update or show error to user
+    }
   };
 
   const renderBubble = (props) => {
@@ -71,10 +98,10 @@ export default function ChatScreen() {
         {...props}
         wrapperStyle={{
           right: {
-            backgroundColor: "#007AFF", // iOS blue
+            backgroundColor: "#007AFF",
           },
           left: {
-            backgroundColor: "#E5E5EA", // Light grey for received messages
+            backgroundColor: "#E5E5EA",
           },
         }}
         textStyle={{
@@ -94,12 +121,14 @@ export default function ChatScreen() {
       messages={messages}
       onSend={(messages) => onSend(messages)}
       showUserAvatar={true}
-      renderBubble={renderBubble} // Apply custom bubble styling
+      renderBubble={renderBubble}
       user={{
-        _id: user?.primaryEmailAddress?.emailAddress, // Use Clerk's user ID instead of email
+        _id: user?.primaryEmailAddress?.emailAddress, // Ensure this is unique and stable
         name: user?.fullName,
         avatar: user?.imageUrl,
       }}
+      // Optionally add placeholder translation if GiftedChat supports it
+      // textInputProps={{ placeholder: t('typeMessagePlaceholder') }}
     />
   );
 }

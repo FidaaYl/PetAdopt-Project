@@ -3,10 +3,10 @@ import React from "react";
 import Colors from "../../constants/Colors";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-
+import { useTranslation } from 'react-i18next'; 
 export default function SearchBar() {
   const router = useRouter();
-
+  const { t } = useTranslation(); 
   const handleSearchPress = () => {
     router.push("/search");
   };
@@ -18,7 +18,7 @@ export default function SearchBar() {
     >
       <View style={styles.searchBar}>
         <Ionicons name="search" size={20} color={Colors.GRAY} />
-        <Text style={styles.searchText}>Search pets by city or category...</Text>
+        <Text style={styles.searchText}>{t('searchtitle')}</Text>
       </View>
     </TouchableOpacity>
   );

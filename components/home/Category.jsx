@@ -10,6 +10,7 @@ import React, { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { db } from "./../../config/FirebaseConfig";
 import Colors from "./../../constants/Colors";
+import { useTranslation } from 'react-i18next'; 
 
 export default function Category({ category }) {
   const [categoryList, setCategoryList] = useState([]);
@@ -17,7 +18,7 @@ export default function Category({ category }) {
   useEffect(() => {
     GetCategories();
   }, []);
-
+  const { t } = useTranslation(); 
   const GetCategories = async () => {
     setCategoryList([]);
     const snapshot = await getDocs(collection(db, "Category"));
@@ -37,7 +38,7 @@ export default function Category({ category }) {
           fontSize: 20,
         }}
       >
-        Category
+        {t("homecategory")}
       </Text>
       <FlatList
         data={categoryList}

@@ -1,11 +1,13 @@
-import { View, Text, Image, FlatList, TouchableOpacity, Pressable } from "react-native";
+import { View, Text, Image, FlatList, TouchableOpacity, Pressable, StyleSheet } from "react-native"; // Added StyleSheet
 import React from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useUser, useAuth } from "@clerk/clerk-expo";
 import Colors from "../constants/Colors";
 import { useRouter } from "expo-router";
+import { useTranslation } from 'react-i18next'; // Import useTranslation
 
 export default function Profile() {
+  const { t } = useTranslation(); // Initialize useTranslation
   const { isSignedIn, user } = useUser();
   const router = useRouter();
   const { signOut } = useAuth();
@@ -39,14 +41,14 @@ export default function Profile() {
       id: 4,
       name: "Logout",
       icon: "exit",
-      path: "/logout",
+      path: "/logout", // Path is not used for logout action
     },
   ];
 
   const onPressMenu = (menu) => {
     if (menu.name == "Logout") {
       signOut();
-      router.push("/login");
+      // router.push("/login"); // Clerk handles redirect
       return;
     }
     router.push(menu?.path);
@@ -54,40 +56,33 @@ export default function Profile() {
 
   if (!isSignedIn) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 10 }}>
-        <Text style={{ fontFamily: "outfit-medium", fontSize: 24, marginBottom: 20, textAlign: "center" }}>
-          Please log in to access your profile.
+      <View style={styles.loginContainer}>
+        <Text style={styles.loginPromptText}>
+          {t('profileLoginPrompt')} {/* Translate */}
         </Text>
         <Pressable
           onPress={() => router.push("/login")}
-          style={{
-            backgroundColor: Colors.PRIMARY,
-            padding: 15,
-            borderRadius: 10,
-            width: "100%",
-            alignItems: "center",
-          }}
+          style={styles.loginButton}
         >
-          <Text style={{ fontFamily: "outfit-medium", fontSize: 18, color: Colors.WHITE }}>
-            Log In
+          <Text style={styles.loginButtonText}>
+            {t('logIn')} {/* Translate */}
           </Text>
         </Pressable>
       </View>
     );
   }
 
-  // Render the profile header
   const renderProfileHeader = () => (
     <View>
-      <View style={{ display: "flex", alignItems: "center", marginVertical: 25 }}>
+      <View style={styles.profileHeader}>
         <Image
           source={{ uri: user?.imageUrl }}
-          style={{ width: 80, height: 80, borderRadius: 99 }}
+          style={styles.profileImage}
         />
-        <Text style={{ fontFamily: "outfit-bold", fontSize: 20, marginTop: 6 }}>
+        <Text style={styles.profileName}>
           {user?.fullName}
         </Text>
-        <Text style={{ fontFamily: "outfit", fontSize: 16, color: Colors.GRAY }}>
+        <Text style={styles.profileEmail}>
           {user?.primaryEmailAddress?.emailAddress}
         </Text>
       </View>
@@ -97,39 +92,97 @@ export default function Profile() {
   return (
     <FlatList
       data={Menu}
-      ListHeaderComponent={renderProfileHeader} // Render the profile header above the list
-      contentContainerStyle={{ padding: 10 }} // Add padding to the content
+      ListHeaderComponent={renderProfileHeader}
+      contentContainerStyle={styles.listContentContainer}
       renderItem={({ item }) => (
         <TouchableOpacity
           onPress={() => onPressMenu(item)}
           key={item.id}
-          style={{
-            marginVertical: 10,
-            display: "flex",
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 10,
-            backgroundColor: Colors.WHITE,
-            padding: 10,
-            borderRadius: 10,
-          }}
+          style={styles.menuItem}
         >
           <Ionicons
             name={item?.icon}
             size={30}
             color={Colors.PRIMARY}
-            style={{
-              padding: 10,
-              backgroundColor: Colors.LIGHT_PRIMARY,
-              borderRadius: 10,
-            }}
+            style={styles.iconStyle}
           />
-          <Text style={{ fontFamily: "outfit-medium", fontSize: 20 }}>
-            {item?.name}
+          <Text style={styles.menuItemText}>
+            {/* Translate menu item name, handle 'Logout' case difference */}
+            {t(item.name === 'Logout' ? 'logout' : item.name)}
           </Text>
         </TouchableOpacity>
       )}
-      keyExtractor={(item) => item.id.toString()} // Ensure key is a string
+      keyExtractor={(item) => item.id.toString()}
     />
   );
 }
+
+// Using simplified StyleSheet based on original inline styles
+const styles = StyleSheet.create({
+    loginContainer: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        padding: 10
+    },
+    loginPromptText: {
+        fontFamily: "outfit-medium",
+        fontSize: 24,
+        marginBottom: 20,
+        textAlign: "center"
+    },
+    loginButton: {
+        backgroundColor: Colors.PRIMARY,
+        padding: 15,
+        borderRadius: 10,
+        width: "100%",
+        alignItems: "center",
+    },
+    loginButtonText: {
+        fontFamily: "outfit-medium",
+        fontSize: 18,
+        color: Colors.WHITE
+    },
+    profileHeader: {
+        display: "flex",
+        alignItems: "center",
+        marginVertical: 25
+    },
+    profileImage: {
+        width: 80,
+        height: 80,
+        borderRadius: 99
+    },
+    profileName: {
+        fontFamily: "outfit-bold",
+        fontSize: 20,
+        marginTop: 6
+    },
+    profileEmail: {
+        fontFamily: "outfit",
+        fontSize: 16,
+        color: Colors.GRAY
+    },
+    listContentContainer: {
+        padding: 10
+    },
+    menuItem: {
+        marginVertical: 10,
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        backgroundColor: Colors.WHITE,
+        padding: 10,
+        borderRadius: 10,
+    },
+    iconStyle: {
+        padding: 10,
+        backgroundColor: Colors.LIGHT_PRIMARY,
+        borderRadius: 10,
+    },
+    menuItemText: {
+        fontFamily: "outfit-medium",
+        fontSize: 20
+    }
+});

@@ -6,8 +6,11 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { View, StyleSheet } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Colors from "../constants/Colors";
+import { useTranslation } from 'react-i18next'; // Import useTranslation
+import './../app/Utils/i18n'; // Ensure i18n is initialized
 
 export default function RootLayout() {
+  const { t } = useTranslation(); // Initialize useTranslation
   const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
   const [fontsLoaded] = useFonts({
@@ -41,14 +44,14 @@ export default function RootLayout() {
             options={{
               headerShown: false,
               drawerItemStyle: { display: "none" },
-              title: "Home",
+              title: t('drawerHome'),
             }}
           />
           <Drawer.Screen
             name="(tabs)"
             options={{
               headerShown: false,
-              title: "Home",
+              title: t('drawerHome'),
               drawerIcon: ({ color }) => (
                 <Ionicons name="home" size={22} color={color} />
               ),
@@ -57,7 +60,7 @@ export default function RootLayout() {
           <Drawer.Screen
             name="profile"
             options={{
-              title: "Profile",
+              title: t('drawerProfile'),
               drawerIcon: ({ color }) => (
                 <Ionicons name="person" size={22} color={color} />
               ),
@@ -66,7 +69,7 @@ export default function RootLayout() {
           <Drawer.Screen
             name="favorite"
             options={{
-              title: "Favorites",
+              title: t('drawerFavorites'),
               drawerIcon: ({ color }) => (
                 <Ionicons name="heart" size={22} color={color} />
               ),
@@ -75,7 +78,7 @@ export default function RootLayout() {
           <Drawer.Screen
             name="settings"
             options={{
-              title: "Settings",
+              title: t('drawerSettings'),
               drawerIcon: ({ color }) => (
                 <Ionicons name="settings" size={22} color={color} />
               ),
@@ -84,19 +87,13 @@ export default function RootLayout() {
           <Drawer.Screen
             name="help"
             options={{
-              title: "Help & Support",
-              drawerIcon: ({ color }) => (
-                <Ionicons name="help-circle" size={22} color={color} />
-              ),
+              drawerItemStyle: { display: "none" },
             }}
           />
           <Drawer.Screen
             name="about"
             options={{
-              title: "About",
-              drawerIcon: ({ color }) => (
-                <Ionicons name="information-circle" size={22} color={color} />
-              ),
+              drawerItemStyle: { display: "none" },
             }}
           />
 
@@ -134,6 +131,12 @@ export default function RootLayout() {
           />
           <Drawer.Screen
             name="Utils/i18n"
+            options={{
+              drawerItemStyle: { display: "none" },
+            }}
+          />
+          <Drawer.Screen
+            name="search"
             options={{
               drawerItemStyle: { display: "none" },
             }}

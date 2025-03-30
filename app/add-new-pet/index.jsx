@@ -9,6 +9,7 @@ import {
   Pressable,
   ToastAndroid,
   ActivityIndicator,
+  Alert, // Import Alert
 } from "react-native";
 import React, { useEffect, useState } from "react";
 import { useNavigation, useRouter, useLocalSearchParams } from "expo-router";
@@ -29,8 +30,10 @@ import { supabase } from "./../../config/initSupabase";
 import { useUser } from "@clerk/clerk-expo";
 import { algerianWilayas } from "../../app/Utils/wilayas";
 import { isEqual } from "lodash";
+import { useTranslation } from 'react-i18next'; // Import useTranslation
 
 export default function AddNewPet() {
+  const { t } = useTranslation(); // Initialize useTranslation
   const navigation = useNavigation();
   const router = useRouter();
   const petData = useLocalSearchParams();
@@ -40,7 +43,7 @@ export default function AddNewPet() {
     category: "Dogs",
     breed: "",
     age: "",
-    sex: "Male",
+    sex: t('genderMale'), // Initialize with translated default
     weight: "",
     address: "",
     city: "",
@@ -54,22 +57,24 @@ export default function AddNewPet() {
   const [type, setType] = useState("");
   const [categoryList, setCategoryList] = useState([]);
 
-  // Check if petData has an ID to determine if it's an edit operation
   const isEditMode = !!petData?.id;
 
   useEffect(() => {
     navigation.setOptions({
-      headerTitle: isEditMode ? "Edit Pet" : "Add New Pet", // Dynamic title
+      headerTitle: isEditMode ? t('editPetTitle') : t('addNewPetTitle'),
     });
 
     GetCategories();
 
-    // Pre-fill form if editing
     if (isEditMode && !isEqual(petData, formData)) {
-      setFormData(petData);
-      setImage(petData.imageUrl);
+        const initialData = { ...petData, sex: petData.sex || t('genderMale') }; // Ensure sex initialization
+        setFormData(initialData);
+        setImage(petData.imageUrl);
+    } else if (!isEditMode && formData.sex !== t('genderMale')) {
+        // Ensure default sex is set correctly when switching to add mode
+        setFormData(prev => ({ ...prev, sex: t('genderMale') }));
     }
-  }, [isEditMode]); // Only re-run when isEditMode changes
+  }, [isEditMode, t]); // Add t dependency
 
   const GetCategories = async () => {
     setCategoryList([]);
@@ -89,58 +94,54 @@ export default function AddNewPet() {
 
     if (!result.canceled) {
       const { uri, fileName, base64, type } = result.assets[0];
-
-      // Generate a unique filename if fileName is not available
       const uniqueFilename = fileName || `pet-${Date.now()}.jpg`;
-
       setImage(uri);
-      setFilename(uniqueFilename); // Set the filename
+      setFilename(uniqueFilename);
       setBase64(base64);
-      setType(type || "image/jpeg"); // Default to "image/jpeg" if type is missing
+      setType(type || "image/jpeg");
     }
   };
 
   const uploadImage = async () => {
     if (!filename || !base64 || !type) {
       console.error("Filename, base64, or type is missing.");
-      return;
+      return null; // Indicate failure
     }
-
     try {
       console.log("Starting upload...");
-
       const { error } = await supabase.storage
         .from("pet")
         .upload(filename, decode(base64), {
           contentType: type,
         });
-
       if (error) {
         console.error("Error uploading profile picture:", error);
-        return null;
+        return null; // Indicate failure
       }
-
       console.log("Getting public URL...");
-      const { data } = await supabase.storage
+      const { data } = supabase.storage
         .from("pet")
         .getPublicUrl(filename);
-
+      if (!data?.publicUrl) {
+          console.error("Failed to get public URL");
+          return null; // Indicate failure
+      }
       console.log("Profile picture URL:", data);
-      SaveFormData(data.publicUrl);
+      await SaveFormData(data.publicUrl); // await SaveFormData here
+      return data.publicUrl; // Return URL after save attempt
     } catch (error) {
-      console.error("Error in uploadProfilePictureToSupabase:", error);
-      return null;
+      console.error("Error in uploadImage:", error);
+      return null; // Indicate failure
     }
   };
+
 
   const handleInputChange = (fieldName, fieldValue) => {
     setFormData((prev) => ({ ...prev, [fieldName]: fieldValue }));
   };
 
-  const onSubmit = () => {
-    console.log("Form Data:", formData); // Log form data for debugging
-
-    // Check if all required fields are filled
+  const onSubmit = async () => { // Make async
+    console.log("Form Data:", formData);
     const requiredFields = [
       "name",
       "category",
@@ -152,33 +153,58 @@ export default function AddNewPet() {
       "about",
     ];
     const isFormValid = requiredFields.every(
-      (field) => formData[field] && formData[field].trim() !== ""
+      (field) => formData[field] && String(formData[field]).trim() !== ""
     );
 
     if (!isFormValid) {
-      ToastAndroid.show("Please fill all required fields", ToastAndroid.SHORT);
+      ToastAndroid.show(t('fillAllFieldsToast'), ToastAndroid.SHORT);
       return;
     }
+     if (!image) {
+         ToastAndroid.show(t('selectImageToast'), ToastAndroid.SHORT);
+         return;
+     }
+
 
     setLoader(true);
-
-    // If editing and no new image is selected, use the existing image URL
-    if (isEditMode && image === petData.imageUrl) {
-      SaveFormData(petData.imageUrl); // Use the existing image URL
-    } else if (image) {
-      // If a new image is selected, upload it
-      uploadImage();
-    } else {
-      // If no image is selected and it's a new pet, show an error
-      ToastAndroid.show("Please select an image", ToastAndroid.SHORT);
-      setLoader(false);
+    try {
+        if (isEditMode && image === petData.imageUrl) {
+          await SaveFormData(petData.imageUrl);
+        } else if (image && base64) {
+          const imageUrl = await uploadImage(); // This now internally calls SaveFormData
+          if (!imageUrl) {
+              // If upload or subsequent save failed, error is handled inside those functions
+              // We might need to stop the loader if SaveFormData failed and didn't stop it
+               setLoader(false); // Ensure loader stops if upload fails before saving
+          }
+        } else {
+            // Handle case where image exists but base64 doesn't (shouldn't normally happen in this flow)
+            ToastAndroid.show(t('selectImageToast'), ToastAndroid.SHORT); // Re-prompt
+            setLoader(false);
+        }
+    } catch (error) {
+        console.error("Unexpected error during onSubmit:", error);
+        
+        setLoader(false);
     }
   };
 
+
   const SaveFormData = async (ImageUrl) => {
+      if (!ImageUrl) {
+          // Handle case where ImageUrl is null/undefined (e.g., upload failed)
+          // Use a relevant error message
+           setLoader(false);
+           return;
+      }
+       if (!user) {
+          
+           setLoader(false);
+           return;
+       }
+
     try {
       if (isEditMode) {
-        // Update existing pet
         await updateDoc(doc(db, "Pets", petData.id), {
           ...formData,
           imageUrl: ImageUrl,
@@ -187,9 +213,8 @@ export default function AddNewPet() {
           userImage: user?.imageUrl,
           updatedAt: serverTimestamp(),
         });
-        console.log("Pet updated successfully!");
+        ToastAndroid.show(t('petUpdateSuccess'), ToastAndroid.SHORT);
       } else {
-        // Add new pet
         const docId = Date.now().toString();
         await setDoc(doc(db, "Pets", docId), {
           ...formData,
@@ -200,17 +225,17 @@ export default function AddNewPet() {
           id: docId,
           createdAt: serverTimestamp(),
         });
-        console.log("Pet added successfully!");
+        ToastAndroid.show(t('petAddSuccess'), ToastAndroid.SHORT);
       }
-
       setLoader(false);
-      router.back(); // Navigate back to the previous screen
+      router.back();
     } catch (error) {
       console.error("Error saving data:", error);
       setLoader(false);
       alert("Failed to save data. Please try again.");
     }
   };
+
 
   return (
     <ScrollView
@@ -227,7 +252,7 @@ export default function AddNewPet() {
           fontSize: 20,
         }}
       >
-        {isEditMode ? "Edit Pet" : "Add New Pet for Adoption"}
+        {isEditMode ? t('editPetScreenTitle') : t('addNewPetScreenTitle')}
       </Text>
       <Pressable onPress={imagePicker}>
         {!image ? (
@@ -253,7 +278,7 @@ export default function AddNewPet() {
         )}
       </Pressable>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Pet Name *</Text>
+        <Text style={styles.label}>{t('labelName')} *</Text>
         <TextInput
           style={styles.input}
           value={formData.name || ""}
@@ -261,7 +286,7 @@ export default function AddNewPet() {
         />
       </View>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Pet Category *</Text>
+        <Text style={styles.label}>{t('labelCategory')} *</Text>
         <Picker
           selectedValue={formData.category}
           style={styles.input2}
@@ -279,7 +304,7 @@ export default function AddNewPet() {
         </Picker>
       </View>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Breed *</Text>
+        <Text style={styles.label}>{t('labelBreed')} *</Text>
         <TextInput
           style={styles.input}
           value={formData.breed || ""}
@@ -287,7 +312,7 @@ export default function AddNewPet() {
         />
       </View>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Age *</Text>
+        <Text style={styles.label}>{t('labelAge')} *</Text>
         <TextInput
           style={styles.input}
           value={formData.age || ""}
@@ -296,7 +321,7 @@ export default function AddNewPet() {
         />
       </View>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Gender *</Text>
+        <Text style={styles.label}>{t('labelSex')} *</Text>
         <Picker
           selectedValue={formData.sex}
           style={styles.input2}
@@ -304,12 +329,12 @@ export default function AddNewPet() {
             handleInputChange("sex", itemValue);
           }}
         >
-          <Picker.Item label="Male" value="Male" />
-          <Picker.Item label="Female" value="Female" />
+          <Picker.Item label={t('genderMale')} value={t('genderMale')} />
+          <Picker.Item label={t('genderFemale')} value={t('genderFemale')} />
         </Picker>
       </View>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Weight *</Text>
+        <Text style={styles.label}>{t('labelWeight')} *</Text>
         <TextInput
           style={styles.input}
           value={formData.weight || ""}
@@ -318,7 +343,7 @@ export default function AddNewPet() {
         />
       </View>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Address</Text>
+        <Text style={styles.label}>{t('labelAddress')}</Text>
         <TextInput
           style={styles.input}
           value={formData.address || ""}
@@ -326,7 +351,7 @@ export default function AddNewPet() {
         />
       </View>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>Pet City *</Text>
+        <Text style={styles.label}>{t('labelCity')} *</Text>
         <Picker
           selectedValue={formData.city}
           style={styles.input2}
@@ -340,7 +365,7 @@ export default function AddNewPet() {
         </Picker>
       </View>
       <View style={styles.inputContainer}>
-        <Text style={styles.label}>About *</Text>
+        <Text style={styles.label}>{t('labelAbout')} *</Text>
         <TextInput
           style={[styles.input, { height: 120, textAlignVertical: "top" }]}
           value={formData.about || ""}
@@ -355,16 +380,17 @@ export default function AddNewPet() {
         onPress={onSubmit}
       >
         {loader ? (
-          <ActivityIndicator size="large" />
+          <ActivityIndicator size="large" color={Colors.WHITE}/>
         ) : (
           <Text
             style={{
               fontFamily: "outfit-medium",
               fontSize: 18,
               textAlign: "center",
+              color: Colors.WHITE
             }}
           >
-            {isEditMode ? "Update" : "Submit"}
+            {isEditMode ? t('updateButton') : t('submitButton')}
           </Text>
         )}
       </TouchableOpacity>
@@ -386,6 +412,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.WHITE,
     borderRadius: 7,
     fontFamily: "outfit",
+    borderWidth: 1,
+    borderColor: Colors.LIGHT_GRAY,
   },
   label: {
     marginVertical: 5,
