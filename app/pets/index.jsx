@@ -8,7 +8,7 @@ import {
   TouchableOpacity 
 } from "react-native";
 import { getDocs, collection, query, orderBy } from "firebase/firestore";
-import { db } from "./../../config/FirebaseConfig";
+import { db } from "../../config/FirebaseConfig";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import Colors from "../../constants/Colors";
 import { Ionicons } from "@expo/vector-icons";

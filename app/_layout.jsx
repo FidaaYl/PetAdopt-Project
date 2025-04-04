@@ -58,7 +58,7 @@ export default function RootLayout() {
             }}
           />
           <Drawer.Screen
-            name="profile"
+            name="sideBar/profile"
             options={{
               title: t('drawerProfile'),
               drawerIcon: ({ color }) => (
@@ -67,7 +67,7 @@ export default function RootLayout() {
             }}
           />
           <Drawer.Screen
-            name="favorite"
+            name="sideBar/favorite/favorite"
             options={{
               title: t('drawerFavorites'),
               drawerIcon: ({ color }) => (
@@ -76,7 +76,7 @@ export default function RootLayout() {
             }}
           />
           <Drawer.Screen
-            name="settings"
+            name="sideBar/settings"
             options={{
               title: t('drawerSettings'),
               drawerIcon: ({ color }) => (
@@ -85,13 +85,13 @@ export default function RootLayout() {
             }}
           />
           <Drawer.Screen
-            name="help"
+            name="sideBar/help/help"
             options={{
               drawerItemStyle: { display: "none" },
             }}
           />
           <Drawer.Screen
-            name="about"
+            name="sideBar/about/about"
             options={{
               drawerItemStyle: { display: "none" },
             }}
@@ -136,45 +136,22 @@ export default function RootLayout() {
             }}
           />
           <Drawer.Screen
-            name="search"
+            name="search/index"
             options={{
               drawerItemStyle: { display: "none" },
             }}
           />
-          <Drawer.Screen 
-            name="Utils/i18n" 
+          <Drawer.Screen
+            name="pets/index"
             options={{
-              drawerItemStyle: { display: 'none' },
-            }} 
+              drawerItemStyle: { display: "none" },
+            }}
           />
-          <Drawer.Screen 
-            name="search/search" 
-            options={{
-              title: "Search",
-              drawerItemStyle: { display: 'none' },
-            }} 
-          />
-          <Drawer.Screen 
-            name="lostPet/lostPetList" 
-            options={{
-              title: "",
-              drawerItemStyle: { display: 'none' },
-            }} 
-          />
-          <Drawer.Screen 
-            name="lostPet/reportLostPet" 
-            options={{
-              title: "",
-              drawerItemStyle: { display: 'none' },
-            }} 
-          />
-          <Drawer.Screen 
-            name="pets/list" 
-            options={{
-              title: "",
-              drawerItemStyle: { display: 'none' },
-            }} 
-          />
+          
+          
+         
+          
+          
         </Drawer>
       </ClerkProvider>
     </GestureHandlerRootView>

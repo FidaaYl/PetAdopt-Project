@@ -8,7 +8,7 @@ import PetListItem from "../../../components/home/PetListItem";
 import Colors from "../../../constants/Colors";
 import { useRouter, useFocusEffect } from "expo-router";
 import { useTranslation } from 'react-i18next'; // Import useTranslation
-import './../app/Utils/i18n'; // Ensure i18n is initialized
+
 
 export default function Favorite() {
 
