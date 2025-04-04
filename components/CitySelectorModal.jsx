@@ -5,11 +5,11 @@ import { Picker } from "@react-native-picker/picker";
 import { algerianWilayas } from "../app/Utils/wilayas";
 import Colors from "../constants/Colors";
 import { useUser } from "@clerk/clerk-expo";
-
+import { useTranslation } from 'react-i18next'; 
 const CitySelectorModal = ({ isVisible, onClose, onCitySelect }) => {
   const [selectedCity, setSelectedCity] = useState("");
   const { user } = useUser();
-
+  const { t } = useTranslation(); 
   const handleCitySelection = async () => {
     if (selectedCity) {
       try {
@@ -29,7 +29,7 @@ const CitySelectorModal = ({ isVisible, onClose, onCitySelect }) => {
     <Modal visible={isVisible} transparent={true} animationType="slide">
       <View style={styles.modalOverlay}>
         <View style={styles.modalContainer}>
-          <Text style={styles.modalTitle}>Select Your City</Text>
+          <Text style={styles.modalTitle}>{t('selectcity')}</Text>
           <Picker
             selectedValue={selectedCity}
             style={styles.cityPicker}
@@ -44,10 +44,10 @@ const CitySelectorModal = ({ isVisible, onClose, onCitySelect }) => {
             style={styles.selectButton}
             onPress={handleCitySelection}
           >
-            <Text style={styles.selectButtonText}>Select City</Text>
+            <Text style={styles.selectButtonText}>{t('selectCityPrompt')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.cancelButton} onPress={onClose}>
-            <Text style={styles.cancelButtonText}>Cancel</Text>
+            <Text style={styles.cancelButtonText}>{t('cancel')}</Text>
           </TouchableOpacity>
         </View>
       </View>

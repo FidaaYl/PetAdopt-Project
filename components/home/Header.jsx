@@ -2,9 +2,10 @@ import { View, Text, Image } from "react-native";
 import React from "react";
 import { useUser } from "@clerk/clerk-expo";
 import { Link } from "expo-router";
-
+import { useTranslation } from 'react-i18next'; 
 export default function Header() {
   const { user } = useUser();
+  const { t } = useTranslation(); 
   return (
     <View
       style={{
@@ -21,7 +22,7 @@ export default function Header() {
             fontSize: 18,
           }}
         >
-          Welcome,{" "}
+          {t("welcome")},{" "}
         </Text>
         <Text style={{ fontFamily: "outfit-medium", fontSize: 25 }}>
           {user?.fullName}

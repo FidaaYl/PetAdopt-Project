@@ -5,10 +5,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import Colors from "../../constants/Colors";
 import { TouchableOpacity } from "react-native-gesture-handler";
 import { useNavigation } from "expo-router";
-
+import { useTranslation } from 'react-i18next'; 
 export default function TabLayout() {
   const navigation = useNavigation();
-  
+  const { t } = useTranslation(); 
   return (
     <Tabs
       screenOptions={{
@@ -30,42 +30,44 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="home"
+        name="home" // Keep name as the route identifier
         options={{
-          title: "Home",
-          headerShown: true,
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="home" size={24} color={color} />
+          title: t('tabHome'), // Translate Tab title (also used as Header title by default)
+          headerShown: true, // Keep header visible for the menu icon
+          tabBarIcon: ({ color, size }) => ( // Pass size for consistency
+            <Ionicons name="home" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="discover"
         options={{
-          title: "Discover",
+          title: t('tabDiscover'), // Translate Tab title
           headerShown: true,
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="paw" size={24} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="paw" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="inbox"
         options={{
-          title: "Inbox",
+          title: t('tabInbox'), // Translate Tab title
           headerShown: true,
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="chatbubble" size={24} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="chatbubble" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="tailtalks"
+        name="tailtalks" // Assuming the screen file is named tailtalks.js or similar
         options={{
-          title: "TailTalks",
+          title: t('tabTailTalks'), // Translate Tab title
           headerShown: true,
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="logo-octocat" size={24} color={color} />
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="logo-octocat" size={size} color={color} />
+            // Consider a more standard icon if 'logo-octocat' isn't universally recognized
+            // <Ionicons name="megaphone" size={size} color={color} />
           ),
         }}
       />
