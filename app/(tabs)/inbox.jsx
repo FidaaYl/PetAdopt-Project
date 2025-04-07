@@ -6,12 +6,14 @@ import { db } from "../../config/FirebaseConfig";
 import UserItem from "../../components/Inbox/UserItem";
 import Colors from "../../constants/Colors";
 import { useRouter, useFocusEffect } from "expo-router"; // Import useFocusEffect
+import { useTranslation } from 'react-i18next';
 
 export default function Inbox() {
   const { isSignedIn, user } = useUser();
   const [userList, setUserList] = useState([]);
   const [loader, setLoader] = useState(false);
   const router = useRouter();
+  const { t } = useTranslation();
 
   // Fetch user list when the screen comes into focus
   useFocusEffect(
@@ -60,7 +62,7 @@ export default function Inbox() {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 20 }}>
         <Text style={{ fontFamily: "outfit-medium", fontSize: 24, marginBottom: 20, textAlign: "center" }}>
-          Please log in to access your inbox.
+          {t("inboxLoginPrompt")}
         </Text>
         <Pressable
           onPress={() => router.push("/login")}
@@ -73,7 +75,7 @@ export default function Inbox() {
           }}
         >
           <Text style={{ fontFamily: "outfit-medium", fontSize: 18, color: Colors.WHITE }}>
-            Log In
+            {t("logIn")}
           </Text>
         </Pressable>
       </View>
@@ -90,7 +92,7 @@ export default function Inbox() {
         ListEmptyComponent={
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", marginTop: 20 }}>
             <Text style={{ fontFamily: "outfit", fontSize: 16, color: Colors.GRAY }}>
-              No messages found.
+              {t("inboxNoMessages")}
             </Text>
           </View>
         }

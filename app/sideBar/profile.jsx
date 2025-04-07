@@ -29,7 +29,7 @@ export default function Profile() {
       id: 2,
       name: "Favorites",
       icon: "heart",
-      path: "/favorite",
+      path: "sideBar/favorite/favorite",
     },
     {
       id: 3,

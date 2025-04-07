@@ -121,5 +121,7 @@
   "signInRequiredLikeMessage": "Please sign in to like pets!",
   "favoriteUpdateError": "Failed to update favorites.",
   "homecategory": "Category",
-  "welcome":"Welcome"
+  "welcome":"Welcome",
+  "recentA":"Recently Added Pets", 
+  "viewA":"View All"
 }

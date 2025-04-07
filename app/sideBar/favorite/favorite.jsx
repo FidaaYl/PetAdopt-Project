@@ -114,7 +114,7 @@ export default function Favorite() {
           }}
         >
           <Text style={{ fontFamily: "outfit-medium", fontSize: 18, color: Colors.WHITE }}>
-            {t('drawerHome')}
+            {t('logIn')}
           </Text>
         </Pressable>
       </View>

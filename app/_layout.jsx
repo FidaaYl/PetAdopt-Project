@@ -136,8 +136,21 @@ export default function RootLayout() {
             }}
           />
           <Drawer.Screen
+            name="Utils/wilayas"
+            options={{
+              drawerItemStyle: { display: "none" },
+            }}
+          />
+          <Drawer.Screen
+            name="Utils/petUtils"
+            options={{
+              drawerItemStyle: { display: "none" },
+            }}
+          />
+          <Drawer.Screen
             name="search/index"
             options={{
+              title: "Search",
               drawerItemStyle: { display: "none" },
             }}
           />

@@ -121,5 +121,7 @@
   "favoriteUpdateError": "Échec de la mise à jour des favoris.",
   "homecategory": "Catégories",
   "welcome": "Bienvenue",
-  "favLogin": "Veuillez vous connecter pour voir vos animaux favoris."
+  "favLogin": "Veuillez vous connecter pour voir vos animaux favoris.",
+  "recentA": "Animaux ajoutés récemment",
+  "viewA": "Voir tout"
 }

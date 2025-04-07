@@ -13,12 +13,14 @@ import { db } from "./../../config/FirebaseConfig";
 import { useRouter } from "expo-router";
 import Colors from "../../constants/Colors";
 import { Ionicons } from "@expo/vector-icons";
+import { useTranslation } from 'react-i18next';
 
 export default function RecentlyAddedPets() {
   const [recentPets, setRecentPets] = useState([]);
   const router = useRouter();
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     fetchRecentPets();
@@ -120,9 +122,9 @@ export default function RecentlyAddedPets() {
   return (
     <View style={styles.container}>
       <View style={styles.headerContainer}>
-        <Text style={styles.sectionTitle}>Recently Added Pets</Text>
+        <Text style={styles.sectionTitle}>{t("recentA")}</Text>
         <TouchableOpacity onPress={handleViewAll}>
-          <Text style={styles.viewAllText}>View All</Text>
+          <Text style={styles.viewAllText}>{t("viewA")}</Text>
         </TouchableOpacity>
       </View>
       <FlatList

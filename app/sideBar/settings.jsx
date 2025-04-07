@@ -10,18 +10,20 @@ import {
   I18nManager,
   Platform
 } from "react-native";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Colors from "../../constants/Colors";
 import { useTheme } from "react-native-paper";
 import i18n from "../../app/Utils/i18n";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuth } from "@clerk/clerk-expo";
 
 export default function Settings() {
   const { colors } = useTheme();
+  const { signOut } = useAuth();
   const [languageModalVisible, setLanguageModalVisible] = useState(false);
   const [currentLanguage, setCurrentLanguage] = useState(i18n.language);
-
+  const router = useRouter();
   // Set initial language and handle RTL
   useEffect(() => {
     const loadLanguage = async () => {
@@ -125,7 +127,13 @@ export default function Settings() {
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
             {i18n.t("other")}
           </Text>
-          <TouchableOpacity style={styles.option}>
+          <TouchableOpacity
+            style={styles.option}
+            onPress={() => {
+              signOut();
+              router.push("/home");
+            }}
+          >
             <Ionicons name="log-out" size={22} color="#FF3B30" />
             <Text style={[styles.optionText, { color: "#FF3B30" }]}>
               {i18n.t("logout")}
