@@ -3,25 +3,23 @@ import {
   View,
   StyleSheet,
   Dimensions,
-  Text, // Import Text
+  Text,
   TouchableOpacity,
   ActivityIndicator,
   Pressable,
-  
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import PetCard from "./PetCard";
 import Colors from "../../constants/Colors";
 import { useUser, SignIn, useClerk } from "@clerk/clerk-expo";
 import Shared from "../../Shared/Shared";
-
 import { useRouter } from "expo-router";
-import { useTranslation } from 'react-i18next'; // Import useTranslation
+import { useTranslation } from 'react-i18next';
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 
 export default function PetCardList({ petList, onRefresh, refreshData }) {
-  const { t } = useTranslation(); // Initialize useTranslation
+  const { t } = useTranslation();
   const { user, isSignedIn } = useUser();
   const { signOut } = useClerk();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -70,7 +68,6 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
           setFavPets(updatedFavs);
       } catch(error) {
           console.error("Failed to update favorites:", error);
-          
       }
     }
   };
@@ -100,7 +97,7 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
       return (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.PRIMARY} />
-          <Text style={styles.loadingText}>{t('loadingPets')}</Text> {/* Translate */}
+          <Text style={styles.loadingText}>{t('loadingPets')}</Text>
         </View>
       );
     }
@@ -108,13 +105,13 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
       return (
         <View style={styles.notSignedInContainer}>
           <Text style={styles.notSignedInText}>
-            {t('discoverLoginPrompt')} {/* Translate */}
+            {t('discoverLoginPrompt')}
           </Text>
           <Pressable
             onPress={() => router.push("/login")}
             style={styles.loginButton}
           >
-            <Text style={styles.loginButtonText}>{t('logIn')}</Text> {/* Translate */}
+            <Text style={styles.loginButtonText}>{t('logIn')}</Text>
           </Pressable>
         </View>
       );
@@ -123,7 +120,7 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
     if (currentIndex >= availablePets.length) {
       return (
         <View style={styles.emptyStateContainer}>
-          <Text style={styles.emptyStateText}>{t('discoverNoMorePets')}</Text> {/* Translate */}
+          <Text style={styles.emptyStateText}>{t('discoverNoMorePets')}</Text>
           <TouchableOpacity
             style={styles.refreshButton}
             onPress={() => {
@@ -132,7 +129,7 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
             }}
           >
             <Ionicons name="refresh" size={24} color={Colors.WHITE} />
-            <Text style={styles.refreshButtonText}>{t('discoverRefreshButton')}</Text> {/* Translate */}
+            <Text style={styles.refreshButtonText}>{t('discoverRefreshButton')}</Text>
           </TouchableOpacity>
         </View>
       );
@@ -157,7 +154,7 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
           >
             <Ionicons
               name="arrow-back"
-              size={24}
+              size={26}
               color={currentIndex === 0 ? Colors.GRAY : Colors.PRIMARY}
             />
           </TouchableOpacity>
@@ -166,11 +163,11 @@ export default function PetCardList({ petList, onRefresh, refreshData }) {
             style={styles.likeButton}
             onPress={handleLikeButton}
           >
-            <Ionicons name="heart" size={32} color={Colors.RED} />
+            <Ionicons name="heart" size={36} color={Colors.RED} />
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.navButton} onPress={handleNextButton}>
-            <Ionicons name="arrow-forward" size={24} color={Colors.PRIMARY} />
+            <Ionicons name="arrow-forward" size={26} color={Colors.PRIMARY} />
           </TouchableOpacity>
         </View>
       )}
@@ -183,52 +180,54 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: 10,
+    paddingBottom: 15,
   },
   cardContainer: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     width: "100%",
-    paddingHorizontal: 10,
+    paddingHorizontal: 5, // Reduced since card now takes 90% width
   },
   buttonContainer: {
     flexDirection: "row",
-    justifyContent: "space-around",
+    justifyContent: "space-between", // Changed to space-between for even distribution
     alignItems: 'center',
-    width: "100%",
-    paddingVertical: 10,
-    paddingHorizontal: 30,
-    height: 80,
+    width: "85%", // Slightly reduced width for better proportion
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    height: 85,
   },
   navButton: {
-    width: 50,
-    height: 50,
+    width: 55,
+    height: 55,
     backgroundColor: Colors.WHITE,
-    borderRadius: 25,
+    borderRadius: 27.5,
     justifyContent: "center",
     alignItems: "center",
+    // Enhanced shadow for better visual depth
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 1.5,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 6,
   },
   likeButton: {
-    width: 65,
-    height: 65,
+    width: 70,
+    height: 70,
     backgroundColor: Colors.WHITE,
     borderRadius: 35,
     justifyContent: "center",
     alignItems: "center",
+    // Enhanced shadow for the main button
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 2.5,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 8,
   },
   disabledButton: {
-      opacity: 0.5,
+      opacity: 0.4,
   },
   emptyStateContainer: {
     flex: 1,

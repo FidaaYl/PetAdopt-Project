@@ -63,7 +63,7 @@ export default function RecentlyAddedPets() {
 
   const handleViewAll = () => {
     router.push({
-      pathname: "/pets/list",
+      pathname: "/pets",
       params: {
         showAllPets: true
       }

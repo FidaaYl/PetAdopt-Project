@@ -3,21 +3,65 @@ import { useFonts } from "expo-font";
 import { ClerkProvider } from "@clerk/clerk-expo";
 import { tokenCache } from "./../constants/Cache.ts";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, BackHandler, TouchableOpacity } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Colors from "../constants/Colors";
-import { useTranslation } from 'react-i18next'; // Import useTranslation
-import './../app/Utils/i18n'; // Ensure i18n is initialized
+import { useTranslation } from 'react-i18next';
+import './../app/Utils/i18n';
+import { useEffect } from "react";
+import { useRouter, useSegments } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
+
 
 export default function RootLayout() {
-  const { t } = useTranslation(); // Initialize useTranslation
+  const { t } = useTranslation();
   const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  const router = useRouter();
+  const segments = useSegments();
 
   const [fontsLoaded] = useFonts({
     outfit: require("./../assets/fonts/Outfit-Regular.ttf"),
     "outfit-medium": require("./../assets/fonts/Outfit-Medium.ttf"),
     "outfit-bold": require("./../assets/fonts/Outfit-Bold.ttf"),
   });
+  const navigation = useNavigation();
+
+  useEffect(() => {
+    const backAction = () => {
+      const current = segments.join("/");
+
+      // Manual navigation map
+      const backMap = {
+        "sideBar/profile": "/(tabs)",
+        "sideBar/favorite/favorite": "/(tabs)",
+        "sideBar/settings": "/(tabs)",
+        "search/index": "/(tabs)",
+        "user-post/index": "/(tabs)",
+        "pet-details/index": "/(tabs)",
+      };
+
+      if (backMap[current]) {
+        router.push(backMap[current]);
+        return true; // prevent default
+      }
+
+      // If at root level
+      if (segments.length <= 1 || segments[0] === "(tabs)") {
+        return false; // allow default behavior (exit app)
+      }
+
+      // Fallback
+      router.push("/(tabs)");
+      return true;
+    };
+
+    const backHandler = BackHandler.addEventListener(
+      "hardwareBackPress",
+      backAction
+    );
+
+    return () => backHandler.remove();
+  }, [segments]);
 
   if (!fontsLoaded) {
     return <View style={styles.container} />;
@@ -27,7 +71,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ClerkProvider tokenCache={tokenCache} publishableKey={publishableKey}>
         <Drawer
-          screenOptions={{
+          screenOptions={({ route }) => ({
             headerShown: true,
             drawerActiveBackgroundColor: Colors.PRIMARY,
             drawerActiveTintColor: "#fff",
@@ -37,8 +81,31 @@ export default function RootLayout() {
               fontSize: 16,
               marginLeft: 20,
             },
-          }}
+            headerLeft: (props) => {
+              // Only show drawer icon on home screen (tabs)
+              if (route.name === "(tabs)") {
+                return (
+                  <TouchableOpacity
+                    onPress={() => props.onPress()}
+                    style={{ marginLeft: 15 }}
+                  >
+                    <Ionicons name="menu" size={24} color={Colors.PRIMARY} />
+                  </TouchableOpacity>
+                );
+              }
+              // Show back button on all other screens
+              return (
+                <TouchableOpacity
+                  onPress={() => router.back()}
+                  style={{ marginLeft: 15 }}
+                >
+                  <Ionicons name="arrow-back" size={24} color={Colors.PRIMARY} />
+                </TouchableOpacity>
+              );
+            },
+          })}
         >
+          {/* Home screen with drawer icon */}
           <Drawer.Screen
             name="index"
             options={{
@@ -47,6 +114,8 @@ export default function RootLayout() {
               title: t('drawerHome'),
             }}
           />
+          
+          {/* Main tabs screen with drawer icon */}
           <Drawer.Screen
             name="(tabs)"
             options={{
@@ -57,6 +126,8 @@ export default function RootLayout() {
               ),
             }}
           />
+
+          {/* Other drawer screens with back button */}
           <Drawer.Screen
             name="sideBar/profile"
             options={{
@@ -84,6 +155,8 @@ export default function RootLayout() {
               ),
             }}
           />
+
+          {/* Screens that shouldn't appear in drawer */}
           <Drawer.Screen
             name="sideBar/help/help"
             options={{
@@ -96,8 +169,6 @@ export default function RootLayout() {
               drawerItemStyle: { display: "none" },
             }}
           />
-
-          {/* These screens should not appear in the drawer */}
           <Drawer.Screen
             name="chat/index"
             options={{
@@ -157,14 +228,10 @@ export default function RootLayout() {
           <Drawer.Screen
             name="pets/index"
             options={{
+              title: "All pet",
               drawerItemStyle: { display: "none" },
             }}
           />
-          
-          
-         
-          
-          
         </Drawer>
       </ClerkProvider>
     </GestureHandlerRootView>

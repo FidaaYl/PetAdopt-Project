@@ -100,12 +100,7 @@ export default function Settings() {
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
             {i18n.t("preferences")}
           </Text>
-          <TouchableOpacity style={styles.option}>
-            <Ionicons name="color-palette" size={22} color={Colors.PRIMARY} />
-            <Text style={[styles.optionText, { color: colors.text }]}>
-              {i18n.t("theme")}
-            </Text>
-          </TouchableOpacity>
+          
           <TouchableOpacity
             style={styles.option}
             onPress={() => setLanguageModalVisible(true)}

@@ -21,18 +21,17 @@ import { algerianWilayas } from "../Utils/wilayas";
 export default function Search() {
   const router = useRouter();
   const [searchText, setSearchText] = useState("");
-  const [city, setCity] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
+  const [city, setCity] = useState(""); // "" means no specific city, "All Wilayas" for explicit all
+  const [selectedCategories, setSelectedCategories] = useState([]); // Changed to array
   const [categoryList, setCategoryList] = useState([]);
   const [petList, setPetList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showProvinceModal, setShowProvinceModal] = useState(false);
-  
-  // Load categories on component mount
+
   useEffect(() => {
     getCategories();
   }, []);
-  
+
   const getCategories = async () => {
     try {
       const snapshot = await getDocs(collection(db, "Category"));
@@ -45,36 +44,43 @@ export default function Search() {
       console.error("Error fetching categories:", error);
     }
   };
-  
+
   const handleSearch = async () => {
     setLoading(true);
     setPetList([]);
-    
+
     try {
       let q = collection(db, "Pets");
-      
-      // Add filters if applicable
-      if (selectedCategory) {
-        q = query(q, where("category", "==", selectedCategory));
+      let conditions = [];
+
+      // Category filter
+      if (selectedCategories.length > 0) {
+        // Firestore 'in' query supports up to 30 elements in the array.
+        // If you expect more, you might need multiple queries or a different approach.
+        conditions.push(where("category", "in", selectedCategories));
+      }
+
+      // City filter
+      if (city && city !== "All Wilayas") { // Only filter if a specific city is chosen
+        conditions.push(where("city", "==", city));
       }
       
-      if (city) {
-        q = query(q, where("city", "==", city));
+      if (conditions.length > 0) {
+        q = query(q, ...conditions);
       }
-      
+
       const querySnapshot = await getDocs(q);
       const pets = [];
-      
+
       querySnapshot.forEach((doc) => {
         const petData = doc.data();
-        // If there's text search, filter by name or breed
-        if (!searchText || 
+        if (!searchText ||
             petData.name.toLowerCase().includes(searchText.toLowerCase()) ||
-            petData.breed.toLowerCase().includes(searchText.toLowerCase())) {
-          pets.push(petData);
+            (petData.breed && petData.breed.toLowerCase().includes(searchText.toLowerCase()))) {
+          pets.push({ id: doc.id, ...petData }); // Include doc.id if needed for PetListItem
         }
       });
-      
+
       setPetList(pets);
     } catch (error) {
       console.error("Error searching pets:", error);
@@ -84,13 +90,29 @@ export default function Search() {
   };
 
   const handleSelectProvince = (province) => {
-    setCity(province);
+    if (province === "All Wilayas") {
+      setCity("All Wilayas"); // Or setCity("") if you prefer to treat "All Wilayas" as no selection
+    } else {
+      setCity(province);
+    }
     setShowProvinceModal(false);
   };
-  
+
+  const handleCategoryToggle = (categoryName) => {
+    setSelectedCategories(prevCategories => {
+      const currentIndex = prevCategories.indexOf(categoryName);
+      if (currentIndex === -1) {
+        // Add category
+        return [...prevCategories, categoryName];
+      } else {
+        // Remove category
+        return prevCategories.filter(cat => cat !== categoryName);
+      }
+    });
+  };
+
   return (
     <View style={styles.container}>
-      {/* Header with back button */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={24} color={Colors.PRIMARY} />
@@ -98,8 +120,7 @@ export default function Search() {
         <Text style={styles.headerTitle}>Search Pets</Text>
         <View style={{ width: 24 }} />
       </View>
-      
-      {/* Search inputs */}
+
       <View style={styles.searchSection}>
         <View style={styles.searchBox}>
           <Ionicons name="search" size={20} color={Colors.GRAY} />
@@ -110,9 +131,9 @@ export default function Search() {
             onChangeText={setSearchText}
           />
         </View>
-        
+
         <View style={styles.filterRow}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.citySelector}
             onPress={() => setShowProvinceModal(true)}
           >
@@ -121,64 +142,70 @@ export default function Search() {
             </Text>
             <Ionicons name="chevron-down" size={20} color={Colors.GRAY} />
           </TouchableOpacity>
-          
+
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.categoryScroll}>
             <TouchableOpacity
               style={[
                 styles.categoryChip,
-                selectedCategory === "" && styles.selectedCategory
+                selectedCategories.length === 0 && styles.selectedCategoryChip // "All" is selected if no specific categories are
               ]}
-              onPress={() => setSelectedCategory("")}
+              onPress={() => setSelectedCategories([])} // Clear all selections
             >
-              <Text style={styles.categoryText}>All</Text>
+              <Text style={[
+                styles.categoryText,
+                selectedCategories.length === 0 && styles.selectedCategoryText
+              ]}>All</Text>
             </TouchableOpacity>
-            
+
             {categoryList.map((category, index) => (
               <TouchableOpacity
                 key={index}
                 style={[
                   styles.categoryChip,
-                  selectedCategory === category.name && styles.selectedCategory
+                  selectedCategories.includes(category.name) && styles.selectedCategoryChip
                 ]}
-                onPress={() => setSelectedCategory(category.name)}
+                onPress={() => handleCategoryToggle(category.name)}
               >
-                <Text style={styles.categoryText}>{category.name}</Text>
+                <Text style={[
+                  styles.categoryText,
+                  selectedCategories.includes(category.name) && styles.selectedCategoryText
+                ]}>{category.name}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
         </View>
-        
+
         <TouchableOpacity style={styles.searchButton} onPress={handleSearch}>
           <Text style={styles.searchButtonText}>Search</Text>
         </TouchableOpacity>
       </View>
-      
-      {/* Results */}
+
       <View style={styles.resultsContainer}>
         {loading ? (
           <ActivityIndicator size="large" color={Colors.PRIMARY} />
         ) : (
           <>
             <Text style={styles.resultsText}>
-              {petList.length > 0 ? `${petList.length} pets found` : "No pets found"}
+              {petList.length > 0
+                ? `${petList.length} pet${petList.length === 1 ? "" : "s"} found`
+                : "No pets found"}
             </Text>
-            
+
             <FlatList
               data={petList}
               numColumns={2}
               renderItem={({ item }) => (
-                <View style={{ flex: 1/2 }}>
+                <View style={{ flex: 1 / 2, margin: 5 /* Added for spacing */ }}>
                   <PetListItem pet={item} />
                 </View>
               )}
-              keyExtractor={(item, index) => index.toString()}
+              keyExtractor={(item, index) => item.id || index.toString()} // Use pet.id if available
               contentContainerStyle={styles.resultsList}
             />
           </>
         )}
       </View>
 
-      {/* Province Selection Modal */}
       <Modal
         visible={showProvinceModal}
         animationType="slide"
@@ -193,11 +220,11 @@ export default function Search() {
                 <Ionicons name="close" size={24} color={Colors.PRIMARY} />
               </TouchableOpacity>
             </View>
-            
+
             <FlatList
-              data={algerianWilayas}
+              data={algerianWilayas} // Use the modified list
               renderItem={({ item }) => (
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.provinceItem}
                   onPress={() => handleSelectProvince(item)}
                 >
@@ -228,7 +255,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 17,
+    marginTop: 17, // Consider using `paddingTop: getStatusBarHeight()` for better SafeArea handling
     marginBottom: 15,
   },
   headerTitle: {
@@ -260,7 +287,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   citySelector: {
-    flex: 1,
+    flex: 1, // Adjust flex distribution if needed
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -274,7 +301,7 @@ const styles = StyleSheet.create({
   cityText: {
     fontFamily: "outfit",
     fontSize: 16,
-    color: Colors.PRIMARY,
+    color: Colors.PRIMARY, // Or keep Colors.GRAY if it looks better for selected
   },
   cityPlaceholder: {
     fontFamily: "outfit",
@@ -282,24 +309,27 @@ const styles = StyleSheet.create({
     color: Colors.GRAY,
   },
   categoryScroll: {
-    flex: 2,
+    flex: 2, // Adjust flex distribution if needed
   },
   categoryChip: {
     paddingHorizontal: 15,
     paddingVertical: 8,
-    backgroundColor: Colors.LIGHT_PRIMARY,
+    backgroundColor: Colors.WHITE, // Default unselected background
     borderRadius: 20,
     marginRight: 8,
     borderWidth: 1,
     borderColor: Colors.LIGHT_PRIMARY,
   },
-  selectedCategory: {
+  selectedCategoryChip: { // Style for selected category chips
     backgroundColor: Colors.SECONDARY,
     borderColor: Colors.SECONDARY,
   },
   categoryText: {
     fontFamily: "outfit",
-    color: Colors.PRIMARY,
+    color: Colors.PRIMARY, // Default text color
+  },
+  selectedCategoryText: { // Style for text in selected category chips
+    color: Colors.WHITE, // Or Colors.PRIMARY if background is light
   },
   searchButton: {
     backgroundColor: Colors.PRIMARY,
@@ -323,7 +353,6 @@ const styles = StyleSheet.create({
   resultsList: {
     paddingBottom: 20,
   },
-  // Modal styles
   modalContainer: {
     flex: 1,
     justifyContent: "flex-end",

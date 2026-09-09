@@ -1,212 +1,159 @@
-import React, { useState } from "react";
+import React from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  Image,
-  Alert,
-} from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
-import Colors from "../../constants/Colors";
-import CommentSection from "./CommentSection";
-import { doc, updateDoc, deleteDoc, increment } from "firebase/firestore";
-import { db } from "../../config/FirebaseConfig";
-import { useUser } from "@clerk/clerk-expo";
+} from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import Colors from '../../constants/Colors'; // Adjust path if necessary
+import CommentSection from './CommentSection';
+import { useTranslation } from 'react-i18next';
 
-const PostItem = ({ post, onRefresh }) => {
-  const { user } = useUser();
-  const [showComments, setShowComments] = useState(false);
-  const isOwner = user?.primaryEmailAddress?.emailAddress === post.userEmail;
-  const [likesCount, setLikesCount] = useState(post.likesCount || 0);
-  const [hasLiked, setHasLiked] = useState(
-    post.likedBy?.includes(user?.primaryEmailAddress?.emailAddress) || false
-  );
-
-  const handleToggleComments = () => {
-    setShowComments(!showComments);
-  };
-
-  const handleLike = async () => {
-    if (!user) return;
-    
-    const userEmail = user.primaryEmailAddress?.emailAddress;
-    const postRef = doc(db, "TailTalks", post.id);
-    
-    try {
-      if (hasLiked) {
-        // Unlike post
-        await updateDoc(postRef, {
-          likesCount: increment(-1),
-          likedBy: post.likedBy.filter(email => email !== userEmail)
-        });
-        setLikesCount(prev => prev - 1);
-      } else {
-        // Like post
-        await updateDoc(postRef, {
-          likesCount: increment(1),
-          likedBy: [...(post.likedBy || []), userEmail]
-        });
-        setLikesCount(prev => prev + 1);
-      }
-      setHasLiked(!hasLiked);
-    } catch (error) {
-      console.error("Error updating likes:", error);
-      Alert.alert("Error", "Failed to update like status");
-    }
-  };
-
-  const handleDeletePost = () => {
-    Alert.alert(
-      "Delete Post",
-      "Are you sure you want to delete this post?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await deleteDoc(doc(db, "TailTalks", post.id));
-              onRefresh();
-              Alert.alert("Success", "Post deleted successfully");
-            } catch (error) {
-              console.error("Error deleting post:", error);
-              Alert.alert("Error", "Failed to delete post");
-            }
-          },
-        },
-      ]
-    );
-  };
+export default function PostItem({
+  post,
+  onToggleComments,
+  onAddComment,
+  isCommentSectionVisible,
+  currentUserId,
+  onDelete, // Added onDelete prop
+  onEdit,   // Added onEdit prop
+}) {
+  const { t } = useTranslation();
+  const commentCount = post.comments?.length || 0;
+  const isOwner = post.userEmail === currentUserId; // Check if the current user owns the post
 
   return (
     <View style={styles.postContainer}>
-      <TouchableOpacity 
-        style={styles.postHeader} 
-        onPress={post.onUserPress}
-      >
-        <View style={styles.userInfo}>
-          <MaterialIcons name="person" size={24} color={Colors.PRIMARY} />
-          <Text style={styles.userName}>{post.userName}</Text>
-        </View>
+      <View style={styles.postHeader}>
+        <MaterialIcons name="person" size={24} color={Colors.PRIMARY} />
+        <Text style={styles.userName}>{post.userName}</Text>
+        {/* Optional: Add timestamp */} 
+        {/* <Text style={styles.timestamp}>{formatTimestamp(post.createdAt)}</Text> */}
         
+        {/* Action Buttons for Owner */} 
         {isOwner && (
-          <View style={styles.ownerActions}>
-            <TouchableOpacity 
-              onPress={() => post.onEdit && post.onEdit(post)}
-              style={styles.actionButton}
-            >
-              <MaterialIcons name="edit" size={20} color={Colors.PRIMARY} />
-            </TouchableOpacity>
-            <TouchableOpacity 
-              onPress={handleDeletePost}
-              style={styles.actionButton}
-            >
-              <MaterialIcons name="delete" size={20} color="red" />
-            </TouchableOpacity>
+          <View style={styles.actionButtons}>
+             <TouchableOpacity onPress={() => onEdit(post)} style={styles.iconButton}> {/* Pass the whole post object */} 
+               <MaterialIcons name="edit" size={18} color={Colors.GRAY} />
+             </TouchableOpacity>
+             <TouchableOpacity onPress={() => onDelete(post.id)} style={styles.iconButton}>
+               <MaterialIcons name="delete" size={18} color={Colors.DANGER || 'red'} />
+             </TouchableOpacity>
           </View>
         )}
-      </TouchableOpacity>
-      
+      </View>
+
       <Text style={styles.postContent}>{post.content}</Text>
-      
-      {post.imageUrl && (
-        <Image 
-          source={{ uri: post.imageUrl }} 
-          style={styles.postImage} 
-          resizeMode="cover"
-        />
-      )}
-      
+
       <View style={styles.postFooter}>
+        {/* Like button placeholder */}
+        {/* <TouchableOpacity style={styles.footerButton}>
+          <MaterialIcons name="thumb-up-off-alt" size={20} color={Colors.GRAY} />
+          <Text style={styles.footerButtonText}>{post.likes?.length || 0}</Text>
+        </TouchableOpacity> */}
+
         <TouchableOpacity
-          style={styles.actionButton}
-          onPress={handleLike}
+          style={styles.footerButton}
+          onPress={() => onToggleComments(post.id)}
         >
-          <MaterialIcons 
-            name={hasLiked ? "favorite" : "favorite-border"} 
-            size={20} 
-            color={hasLiked ? "red" : Colors.PRIMARY} 
+          <MaterialIcons
+            name={isCommentSectionVisible ? "chat-bubble" : "chat-bubble-outline"}
+            size={20}
+            color={Colors.PRIMARY}
           />
-          <Text style={styles.actionText}>{likesCount}</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          style={styles.actionButton}
-          onPress={handleToggleComments}
-        >
-          <MaterialIcons name="chat-bubble-outline" size={20} color={Colors.PRIMARY} />
-          <Text style={styles.actionText}>
-            {post.comments?.length || 0} Comments
+          <Text style={styles.commentButtonText}>
+            {t('commentsCount', { count: commentCount })}
           </Text>
         </TouchableOpacity>
       </View>
-      
-      {showComments && (
-        <CommentSection 
-          postId={post.id} 
-          comments={post.comments || []} 
-          onRefresh={onRefresh} 
+
+      {/* Conditionally render Comment Section */}
+      {isCommentSectionVisible && (
+        <CommentSection
+          postId={post.id}
+          comments={post.comments || []} // Ensure comments is an array
+          onAddComment={onAddComment} // Pass the handler down
+          currentUserId={currentUserId}
         />
       )}
     </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   postContainer: {
     backgroundColor: Colors.WHITE,
-    borderRadius: 15,
+    borderRadius: 10,
     padding: 15,
     marginBottom: 15,
     borderWidth: 1,
-    borderColor: "#e0e0e0",
+    borderColor: Colors.LIGHT_GRAY || '#e0e0e0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
   },
   postHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 10,
   },
-  userInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  ownerActions: {
-    flexDirection: "row",
-    gap: 10,
-  },
   userName: {
-    marginLeft: 5,
-    fontFamily: "outfit-medium",
-    fontSize: 16,
+    marginLeft: 8,
+    fontFamily: 'outfit-medium',
+    fontSize: 15,
+    color: Colors.DARK_GRAY,
+    flex: 1, // Allow username to take space before action buttons
+  },
+  timestamp: {
+    fontFamily: 'outfit',
+    fontSize: 12,
+    color: Colors.GRAY,
+    marginRight: 10, // Add margin if timestamp and actions are together
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    marginLeft: 'auto', // Push buttons to the right
+  },
+  iconButton: {
+    marginLeft: 10,
+    padding: 5, // Add padding for easier touch
   },
   postContent: {
-    fontFamily: "outfit",
+    fontFamily: 'outfit',
     fontSize: 16,
-    marginBottom: 15,
-  },
-  postImage: {
-    width: "100%",
-    height: 200,
-    borderRadius: 10,
+    lineHeight: 22,
+    color: Colors.BLACK,
     marginBottom: 15,
   },
   postFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    borderTopWidth: 1,
+    borderTopColor: Colors.LIGHT_GRAY || '#eee',
+    paddingTop: 10,
+    marginTop: 5,
   },
-  actionButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 5,
+  footerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    marginLeft: 15,
   },
-  actionText: {
+  footerButtonText: {
     marginLeft: 5,
-    fontFamily: "outfit",
+    fontFamily: 'outfit',
+    fontSize: 14,
+    color: Colors.GRAY,
+  },
+  commentButtonText: {
+    marginLeft: 5,
+    fontFamily: 'outfit-medium',
+    fontSize: 14,
     color: Colors.PRIMARY,
   },
 });
 
-export default PostItem;

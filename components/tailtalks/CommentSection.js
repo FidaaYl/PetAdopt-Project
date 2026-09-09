@@ -1,213 +1,170 @@
-import React, { useState } from "react";
+import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   TextInput,
   TouchableOpacity,
   FlatList,
-  Alert,
-} from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
-import Colors from "../../constants/Colors";
-import { useUser } from "@clerk/clerk-expo";
-import { 
-  doc, 
-  updateDoc, 
-  arrayUnion, 
-  arrayRemove,
-} from "firebase/firestore";
-import { db } from "../../config/FirebaseConfig";
-import { useRouter } from "expo-router";
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import Colors from '../../constants/Colors'; // Adjust path if necessary
+import { useTranslation } from 'react-i18next';
 
-const CommentSection = ({ postId, comments = [], onRefresh }) => {
-  const { user } = useUser();
-  const router = useRouter();
-  const [newComment, setNewComment] = useState("");
+export default function CommentSection({ postId, comments, onAddComment, currentUserId }) {
+  const { t } = useTranslation();
+  const [commentText, setCommentText] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false); // Local loading state for comment submission
 
-  const handleAddComment = async () => {
-    if (!newComment.trim()) {
-      Alert.alert("Error", "Comment cannot be empty");
-      return;
-    }
+  const handleAddCommentInternal = async () => {
+    if (!commentText.trim() || isSubmitting) return;
 
-    if (!user) {
-      Alert.alert("Error", "Please log in to comment");
-      return;
-    }
-
+    setIsSubmitting(true);
     try {
-      const commentData = {
-        text: newComment,
-        userName: user.fullName || user.primaryEmailAddress?.emailAddress,
-        userEmail: user.primaryEmailAddress?.emailAddress,
-        createdAt: new Date().toISOString(),
-      };
-
-      const postRef = doc(db, "TailTalks", postId);
-      await updateDoc(postRef, {
-        comments: arrayUnion(commentData)
-      });
-
-      setNewComment("");
-      onRefresh();
+      // Call the handler passed from the parent (tailtalks.jsx)
+      await onAddComment(postId, commentText);
+      setCommentText(''); // Clear input on successful submission
     } catch (error) {
-      console.error("Error adding comment:", error);
-      Alert.alert("Error", "Failed to add comment");
+      console.error("Error submitting comment from CommentSection:", error);
+      // Optionally show an error message within the component
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const handleDeleteComment = async (commentToDelete) => {
-    if (!user) return;
-
-    // Check if the current user is the comment owner
-    if (user.primaryEmailAddress?.emailAddress !== commentToDelete.userEmail) {
-      Alert.alert("Error", "You can only delete your own comments");
-      return;
-    }
-
-    try {
-      const postRef = doc(db, "TailTalks", postId);
-      await updateDoc(postRef, {
-        comments: arrayRemove(commentToDelete)
-      });
-
-      onRefresh();
-    } catch (error) {
-      console.error("Error deleting comment:", error);
-      Alert.alert("Error", "Failed to delete comment");
-    }
-  };
-
-  const renderComment = ({ item }) => {
-    const isOwnComment = 
-      user?.primaryEmailAddress?.emailAddress === item.userEmail;
-
-    return (
-      <View style={styles.commentContainer}>
-        <View style={styles.commentHeader}>
-          <TouchableOpacity 
-            style={styles.userInfoContainer}
-            onPress={() => {
-              router.push({
-                pathname: "/user-profile",
-                params: {
-                  userId: '',
-                  userName: item.userName,
-                  userEmail: item.userEmail
-                }
-              });
-            }}
-          >
-            <MaterialIcons name="person" size={20} color={Colors.PRIMARY} />
-            <Text style={styles.commentUserName}>{item.userName}</Text>
-          </TouchableOpacity>
-          {isOwnComment && (
-            <TouchableOpacity 
-              style={styles.deleteButton}
-              onPress={() => handleDeleteComment(item)}
-            >
-              <MaterialIcons name="delete" size={20} color="red" />
-            </TouchableOpacity>
-          )}
-        </View>
-        <Text style={styles.commentText}>{item.text}</Text>
+  const renderCommentItem = ({ item: comment }) => (
+    <View style={styles.commentItem}>
+      <View style={styles.commentHeader}>
+        <MaterialIcons name="person" size={16} color={Colors.PRIMARY} />
+        <Text style={styles.commentUserName}>{comment.userName}</Text>
+        {/* Optionally add timestamp: <Text style={styles.commentTimestamp}>{formatTimestamp(comment.createdAt)}</Text> */}
       </View>
-    );
-  };
+      <Text style={styles.commentContent}>{comment.content}</Text>
+    </View>
+  );
+
+  // Sort comments by date, newest first
+  const sortedComments = [...comments].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   return (
-    <View style={styles.container}>
+    <View style={styles.commentSectionContainer}>
+      {/* Comment Input Area */}
       <View style={styles.commentInputContainer}>
         <TextInput
           style={styles.commentInput}
-          placeholder="Add a comment..."
-          value={newComment}
-          onChangeText={setNewComment}
+          placeholder={t('addCommentPlaceholder')}
+          value={commentText}
+          onChangeText={setCommentText}
           multiline
+          placeholderTextColor={Colors.GRAY}
         />
-        <TouchableOpacity 
-          style={styles.sendButton}
-          onPress={handleAddComment}
+        <TouchableOpacity
+          style={[styles.sendButton, (!commentText.trim() || isSubmitting) && styles.disabledButton]}
+          onPress={handleAddCommentInternal}
+          disabled={!commentText.trim() || isSubmitting}
         >
-          <MaterialIcons name="send" size={24} color={Colors.PRIMARY} />
+          {isSubmitting ? (
+            <ActivityIndicator size="small" color={Colors.WHITE} />
+          ) : (
+            <MaterialIcons name="send" size={20} color={Colors.WHITE} />
+          )}
         </TouchableOpacity>
       </View>
 
-      {comments.length > 0 ? (
+      {/* Comments List */}
+      {sortedComments.length > 0 ? (
         <FlatList
-          data={comments}
-          keyExtractor={(item, index) => index.toString()}
-          renderItem={renderComment}
+          data={sortedComments}
+          renderItem={renderCommentItem}
+          keyExtractor={(item, index) => item.id || index.toString()} // Use a unique ID if available
           style={styles.commentsList}
+          scrollEnabled={false} // Disable scrolling if nested in PostItem's scrollview
         />
       ) : (
-        <Text style={styles.noCommentsText}>No comments yet</Text>
+        <Text style={styles.noCommentsText}>{t('noCommentsYet')}</Text>
       )}
     </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: {
+  commentSectionContainer: {
     marginTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#e0e0e0",
     paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: Colors.LIGHT_GRAY || '#eee',
   },
   commentInputContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 10,
+    flexDirection: 'row',
+    marginBottom: 15,
+    alignItems: 'center', // Align items vertically
   },
   commentInput: {
     flex: 1,
-    backgroundColor: Colors.LIGHT_PRIMARY,
-    borderRadius: 10,
-    padding: 10,
+    borderWidth: 1,
+    borderColor: Colors.LIGHT_GRAY || '#e0e0e0',
+    borderRadius: 20, // More rounded input
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    fontFamily: 'outfit',
+    fontSize: 14,
+    backgroundColor: Colors.WHITE,
     marginRight: 10,
-    minHeight: 40,
-    maxHeight: 100,
+    maxHeight: 80, // Limit height
   },
   sendButton: {
-    padding: 10,
+    backgroundColor: Colors.PRIMARY,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: 20, // Circular button
+  },
+  disabledButton: {
+    backgroundColor: Colors.LIGHT_GRAY || '#d3d3d3',
   },
   commentsList: {
     marginTop: 10,
+    // Max height can be set if needed, e.g., maxHeight: 200
   },
-  commentContainer: {
-    backgroundColor: Colors.LIGHT_PRIMARY,
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 10,
+  commentItem: {
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    backgroundColor: Colors.LIGHT_PRIMARY || '#f9f9f9',
+    borderRadius: 8,
+    marginBottom: 8,
   },
   commentHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 5,
-  },
-  userInfoContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
   },
   commentUserName: {
-    marginLeft: 5,
-    fontFamily: "outfit-medium",
-    color: Colors.PRIMARY,
+    marginLeft: 6,
+    fontFamily: 'outfit-medium',
+    fontSize: 13,
+    color: Colors.DARK_GRAY,
   },
-  commentText: {
-    fontFamily: "outfit",
+  commentTimestamp: {
+    marginLeft: 'auto', // Push timestamp to the right
+    fontFamily: 'outfit',
+    fontSize: 11,
+    color: Colors.GRAY,
+  },
+  commentContent: {
+    fontFamily: 'outfit',
+    fontSize: 14,
+    lineHeight: 18,
+    color: Colors.BLACK,
   },
   noCommentsText: {
-    textAlign: "center",
-    color: "#888",
-    fontFamily: "outfit",
-  },
-  deleteButton: {
-    padding: 5,
+    fontFamily: 'outfit',
+    fontSize: 14,
+    fontStyle: 'italic',
+    color: Colors.GRAY,
+    textAlign: 'center',
+    padding: 15,
   },
 });
 
-export default CommentSection;

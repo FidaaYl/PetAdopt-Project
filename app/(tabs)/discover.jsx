@@ -60,18 +60,11 @@ export default function Discover() {
 
   return (
     <View style={styles.container}>
-     
-      <Text style={styles.title}>{t('discoverTitle')}</Text>
-    
-      <Text style={styles.subtitle}>{t('discoverSubtitle')}</Text>
-
-   
       <Text style={styles.mixedCategoryText}>{t('discoverMixedCategoryText')}</Text>
 
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={Colors.PRIMARY} />
-          
           <Text style={styles.loadingText}>{t('loadingPets')}</Text>
         </View>
       ) : (
@@ -90,20 +83,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 15,
-    
-  },
-  
-  title: {
-    fontFamily: 'outfit-bold', // Example font
-    fontSize: 24,
-    marginBottom: 5,
-     color: Colors.DARK_GRAY, // Example color
-  },
-  subtitle: {
-    fontFamily: "outfit",
-    fontSize: 16,
-    color: Colors.GRAY,
-    marginBottom: 3,
   },
   mixedCategoryText: {
     fontFamily: "outfit-medium",

@@ -15,6 +15,7 @@ import { useUser } from "@clerk/clerk-expo";
 import { GiftedChat, Bubble } from "react-native-gifted-chat";
 import { useTranslation } from 'react-i18next'; // Import useTranslation
 
+
 export default function ChatScreen() {
   const { t } = useTranslation(); // Initialize useTranslation
   const params = useLocalSearchParams();

@@ -1,18 +1,20 @@
 import React from "react";
 import { View, Text, Image, StyleSheet, Dimensions, TouchableOpacity, Platform } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import Colors from "../../constants/Colors";
 import { useRouter } from "expo-router";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const getCardDimensions = () => {
-    const isLandscape = SCREEN_WIDTH > SCREEN_HEIGHT;
-    const cardWidth = isLandscape ? SCREEN_HEIGHT * 0.5 : SCREEN_WIDTH * 0.8;
-    const isTablet = (SCREEN_WIDTH > 768) || (SCREEN_HEIGHT > 768);
-    const aspectRatio = isTablet ? 1.0 : 1.30;
+    // Card takes full width with minimal padding
+    const cardWidth = SCREEN_WIDTH * 0.95;
+    // Card height is 60% of screen height to match reference design
+    const cardHeight = SCREEN_HEIGHT * 0.6;
+    
     return {
         width: cardWidth,
-        height: cardWidth * aspectRatio,
+        height: cardHeight,
     };
 };
 
@@ -28,11 +30,10 @@ export default function PetCard({ pet, isFavorite }) {
     };
 
     const fontSize = {
-        large: SCREEN_WIDTH * 0.055,
-        medium: SCREEN_WIDTH * 0.035,
-        small: SCREEN_WIDTH * 0.03,
+        large: SCREEN_WIDTH * 0.065,
+        medium: SCREEN_WIDTH * 0.04,
+        small: SCREEN_WIDTH * 0.035,
     };
-
 
     return (
         <View
@@ -44,12 +45,30 @@ export default function PetCard({ pet, isFavorite }) {
                 }
             ]}
         >
-            <Image source={{ uri: pet?.imageUrl }} style={styles.image} />
-
+            <View style={styles.imageContainer}>
+                <Image source={{ uri: pet?.imageUrl }} style={styles.image} />
+                
+                {/* Circular Info Icon positioned at bottom-right of image */}
+                <TouchableOpacity
+                    style={styles.infoButton}
+                    onPress={showDetails}
+                    activeOpacity={0.8}
+                >
+                    <Ionicons 
+                        name="information" 
+                        size={20} 
+                        color={Colors.WHITE} 
+                    />
+                </TouchableOpacity>
+            </View>
 
             <View style={styles.infoContainer}>
-                <View style={styles.nameAgeContainer}>
-                    <Text style={[styles.name, { fontSize: fontSize.large }]}>
+                <View style={styles.nameContainer}>
+                    <Text 
+                        style={[styles.name, { fontSize: fontSize.large }]}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                    >
                         {pet?.name}
                     </Text>
                     <Text style={[styles.age, { fontSize: fontSize.small }]}>
@@ -57,19 +76,13 @@ export default function PetCard({ pet, isFavorite }) {
                     </Text>
                 </View>
 
-                <Text style={[styles.breed, { fontSize: fontSize.medium }]}>
+                <Text 
+                    style={[styles.breed, { fontSize: fontSize.medium }]}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                >
                     {pet?.breed}
                 </Text>
-
-                <TouchableOpacity
-                    style={styles.detailsButton}
-                    onPress={showDetails}
-                    activeOpacity={0.7}
-                >
-                    <Text style={[styles.detailsText, { fontSize: fontSize.medium }]}>
-                        Show Details
-                    </Text>
-                </TouchableOpacity>
             </View>
         </View>
     );
@@ -77,95 +90,82 @@ export default function PetCard({ pet, isFavorite }) {
 
 const styles = StyleSheet.create({
     card: {
-        borderRadius: 30,
+        borderRadius: 16,
         backgroundColor: Colors.WHITE,
         shadowColor: "#000",
         shadowOffset: {
             width: 0,
             height: 2,
         },
-        shadowOpacity: 0.25,
-        shadowRadius: 3.84,
+        shadowOpacity: 0.1,
+        shadowRadius: 8,
         elevation: 5,
         overflow: "hidden",
-
+        marginHorizontal: 10,
         ...Platform.select({
             ios: {
-                shadowRadius: 5,
-                shadowOpacity: 0.3,
+                shadowRadius: 10,
+                shadowOpacity: 0.15,
+            },
+            android: {
+                elevation: 8,
             },
         }),
     },
+    imageContainer: {
+        position: "relative",
+        width: "100%",
+        height: "70%",
+    },
     image: {
         width: "100%",
-        height: "69%",
+        height: "100%",
         resizeMode: "cover",
     },
+    infoButton: {
+        position: "absolute",
+        bottom: 12,
+        right: 12,
+        width: 36,
+        height: 36,
+        backgroundColor: Colors.PRIMARY,
+        borderRadius: 18,
+        justifyContent: "center",
+        alignItems: "center",
+        shadowColor: "#000",
+        shadowOffset: {
+            width: 0,
+            height: 2,
+        },
+        shadowOpacity: 0.25,
+        shadowRadius: 3,
+        elevation: 5,
+        // Semi-transparent background for better visibility over various image backgrounds
+        backgroundColor: `${Colors.PRIMARY}E6`, // 90% opacity
+    },
     infoContainer: {
-        padding: "4%",
+        padding: 16,
         flex: 1,
         justifyContent: "space-between",
+        backgroundColor: Colors.WHITE,
     },
-    nameAgeContainer: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
+    nameContainer: {
+        flexDirection: "column",
+        marginBottom: 8,
     },
     name: {
         fontFamily: "outfit-bold",
-        flex: 1,
+        color: Colors.DARK_GRAY,
+        marginBottom: 4,
     },
     age: {
         fontFamily: "outfit-medium",
-        color: Colors.PRIMARY,
-        backgroundColor: Colors.LIGHT_PRIMARY,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderRadius: 10,
-        overflow: "hidden",
-        textAlign: "center",
-        marginLeft: 8,
+        color: Colors.GRAY,
+        alignSelf: "flex-start",
     },
     breed: {
         fontFamily: "outfit",
         color: Colors.GRAY,
-        marginVertical: 5,
-    },
-    detailsButton: {
-        backgroundColor: Colors.PRIMARY,
-        padding: 12,
-        borderRadius: 10,
-        alignItems: "center",
-        marginTop: 2,
-    },
-    detailsText: {
-        fontFamily: "outfit-medium",
-        color: Colors.WHITE,
-    },
-    likeContainer: {
-        position: "absolute",
-        top: "10%",
-        left: "10%",
-        transform: [{ rotate: "-30deg" }],
-        borderWidth: 4,
-        borderRadius: 10,
-        borderColor: "#4CD964",
-    },
-    likeText: {
-        fontFamily: "outfit-bold",
-        color: "#4CD964",
-    },
-    nopeContainer: {
-        position: "absolute",
-        top: "15%",
-        right: "10%",
-        transform: [{ rotate: "30deg" }],
-        borderWidth: 4,
-        borderRadius: 10,
-        borderColor: "#FF3B30",
-    },
-    nopeText: {
-        fontFamily: "outfit-bold",
-        color: "#FF3B30",
+        marginBottom: 12,
     },
 });

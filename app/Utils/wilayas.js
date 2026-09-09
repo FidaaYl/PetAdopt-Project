@@ -1,4 +1,5 @@
 export const algerianWilayas = [
+  "All Wilayas", // Added option
   "Adrar",
   "Aïn Defla",
   "Aïn Témouchent",
